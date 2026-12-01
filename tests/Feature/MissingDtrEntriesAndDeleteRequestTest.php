@@ -431,6 +431,7 @@ class MissingDtrEntriesAndDeleteRequestTest extends TestCase
     protected function createValidAttachment(): string
     {
         $file = UploadedFile::fake()->image('proof.png', 400, 400);
+
         return $file->store('dtr-change-requests', 'local');
     }
 
@@ -642,7 +643,7 @@ class MissingDtrEntriesAndDeleteRequestTest extends TestCase
         }
 
         // 2. Oversized image (> 2.5 MB, e.g. 3 MB)
-        $largeImage = UploadedFile::fake()->createWithContent('large.png', "\x89PNG\r\n\x1a\n" . str_repeat('0', 3000 * 1024));
+        $largeImage = UploadedFile::fake()->createWithContent('large.png', "\x89PNG\r\n\x1a\n".str_repeat('0', 3000 * 1024));
         $largePath = $largeImage->store('dtr-change-requests', 'local');
 
         try {
@@ -957,6 +958,7 @@ class MissingDtrEntriesAndDeleteRequestTest extends TestCase
                 ->first()
         );
     }
+
     /**
      * Scenario 12: Same date multiple entries allowed when schedule types differ
      */
@@ -1795,5 +1797,90 @@ class MissingDtrEntriesAndDeleteRequestTest extends TestCase
             'payroll_period_id' => $period->id,
             'date_in' => '2026-10-04',
         ]);
+    }
+
+    public function test_employee_under_company_default_workflow_routes_missing_dtr_entries_and_delete_request_directly_to_hr(): void
+    {
+        $logisticsBranch = Branch::query()->create([
+            'branch_name' => 'LOGISTICS DEPT',
+            'reg_sched_start' => '08:00:00',
+            'reg_sched_end' => '18:00:00',
+        ]);
+
+        $period = PayrollPeriod::query()->create([
+            'title' => 'November 26 - December 10 2026',
+            'date_start' => '2026-11-26',
+            'date_end' => '2026-12-10',
+            'date_payout' => '2026-12-15',
+            'is_locked' => false,
+        ]);
+
+        $hrUser = User::query()->create([
+            'name' => 'HR Admin',
+            'email' => 'hr.default@example.com',
+            'role' => 'hr',
+        ]);
+
+        $empUser = User::query()->create(['name' => 'Gleir Ligapi', 'role' => 'employee']);
+        $employee = Employee::query()->create([
+            'user_id' => $empUser->id,
+            'uid' => '97',
+            'company_id' => 'PF-0097',
+            'fingerprint_id' => '97',
+            'firstname' => 'Gleir',
+            'lastname' => 'Ligapi',
+            'branch_id' => $logisticsBranch->id,
+        ]);
+
+        LeaveApprovalWorkflow::query()->create([
+            'name' => 'Company default - HR review',
+            'branch_id' => null,
+            'is_active' => true,
+        ]);
+
+        $attachmentPath = $this->createValidAttachment();
+        $service = app(DtrChangeRequestService::class);
+
+        $missingRequest = $service->submitMissingDtrEntries($employee, [
+            'payroll_period_id' => $period->id,
+            'explanation' => 'Logistics dispatch log while biometric unit was syncing.',
+            'attachment_path' => $attachmentPath,
+            'attachment_original_name' => 'dispatch_proof.png',
+            'entries' => [
+                [
+                    'date_in' => '2026-11-27',
+                    'time_in' => '08:00 AM',
+                    'date_out' => '2026-11-27',
+                    'time_out' => '06:00 PM',
+                    'schedule_type' => 'Regular',
+                ],
+            ],
+        ]);
+
+        $this->assertSame(1, $missingRequest->total_levels);
+        $this->assertSame(1, $missingRequest->current_level);
+        $this->assertNull($missingRequest->assigned_employee_id);
+        $this->assertTrue($missingRequest->isPendingHrApproval());
+        $this->assertTrue($missingRequest->canBeReviewedBy($hrUser));
+
+        $missingRequest = $this->approveAndCompleteHrWhenPending($service, $missingRequest, $hrUser, 'Approved by HR.');
+        $this->assertSame(DtrChangeRequest::STATUS_APPROVED, $missingRequest->status);
+
+        $createdVisible = EmployeeVisibleDtr::query()
+            ->where('employee_id', $employee->id)
+            ->whereDate('date_in', '2026-11-27')
+            ->firstOrFail();
+
+        $deleteRequest = $service->submitFromDtr($employee, $createdVisible, [
+            'request_type' => DtrChangeRequest::TYPE_DELETE_TIME_ENTRY,
+            'explanation' => 'Duplicate entry cleanup test.',
+        ]);
+
+        $this->assertSame(1, $deleteRequest->total_levels);
+        $this->assertNull($deleteRequest->assigned_employee_id);
+        $this->assertTrue($deleteRequest->isPendingHrApproval());
+
+        $deleteRequest = $this->approveAndCompleteHrWhenPending($service, $deleteRequest, $hrUser, 'Delete approved by HR.');
+        $this->assertSame(DtrChangeRequest::STATUS_APPROVED, $deleteRequest->status);
     }
 }

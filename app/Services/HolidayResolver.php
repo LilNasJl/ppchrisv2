@@ -8,11 +8,16 @@ use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 
 class HolidayResolver
 {
     public function resolveForDate(CarbonInterface|string $date, ?int $branchId = null, bool $includeNational = true): ?Holiday
     {
+        if (! Schema::hasTable('holidays')) {
+            return null;
+        }
+
         $date = Carbon::parse($date)->startOfDay();
         $dateString = $date->toDateString();
         $monthDay = $date->format('m-d');
@@ -26,6 +31,10 @@ class HolidayResolver
 
     public function holidaysForRange(CarbonInterface|string $start, CarbonInterface|string $end, ?int $branchId = null, bool $includeNational = true): Collection
     {
+        if (! Schema::hasTable('holidays')) {
+            return collect();
+        }
+
         $startDate = Carbon::parse($start)->startOfDay();
         $endDate = Carbon::parse($end)->startOfDay();
         $dates = [];

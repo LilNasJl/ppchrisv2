@@ -3012,4 +3012,228 @@ class DtrChangeRequestApprovalWorkflowTest extends TestCase
         $this->assertSame(130, (int) $bothOtDtr->credited_overtime);
         $this->assertSame(610, (int) $bothOtDtr->credited_work_hrs);
     }
+
+    public function test_employee_without_specific_workflow_routes_holiday_overtime_and_change_requests_directly_to_hr_via_company_default(): void
+    {
+        [, , $period] = $this->setupEmployeeAndBranch();
+        $hrUser = $this->hrReviewer();
+
+        LeaveApprovalWorkflow::query()->create([
+            'name' => 'Company default - HR review',
+            'is_active' => true,
+            'active_scope_key' => '0:0:0:0',
+        ]);
+
+        $logisticsBranch = Branch::query()->create([
+            'branch_name' => 'LOGISTICS DEPT',
+            'reg_sched_start' => '08:00:00',
+            'reg_sched_end' => '18:00:00',
+        ]);
+
+        $gleirUser = User::query()->create([
+            'name' => 'Ligapi, Gleir',
+            'email' => 'gleir.ligapi@example.com',
+            'role' => 'employee',
+        ]);
+
+        $gleir = Employee::query()->create([
+            'user_id' => $gleirUser->id,
+            'firstname' => 'Gleir',
+            'lastname' => 'Ligapi',
+            'company_id' => 'PF-0097',
+            'branch_id' => $logisticsBranch->id,
+            'fingerprint_id' => '97',
+        ]);
+
+        $holidayDtr = Dtr::query()->create([
+            'employee_id' => $gleir->id,
+            'fingerprint_id' => '97',
+            'branch_id' => $logisticsBranch->id,
+            'payroll_period_id' => $period->id,
+            'date_in' => '2026-09-07',
+            'time_in' => '08:01:00',
+            'date_out' => '2026-09-07',
+            'time_out' => '10:11:00',
+            'schedule_start' => '00:00:00',
+            'schedule_end' => '00:00:00',
+            'schedule_type' => 'Overtime',
+            'day_part' => 'whole_day',
+            'overtime' => 129,
+            'work_hrs' => 129,
+            'overtime_status' => 'Pending',
+        ]);
+
+        $holidayVisibleDtr = EmployeeVisibleDtr::query()->create([
+            'employee_id' => $gleir->id,
+            'fingerprint_id' => '97',
+            'branch_id' => $logisticsBranch->id,
+            'payroll_period_id' => $period->id,
+            'date_in' => '2026-09-07',
+            'time_in' => '08:01:00',
+            'date_out' => '2026-09-07',
+            'time_out' => '10:11:00',
+            'schedule_start' => '00:00:00',
+            'schedule_end' => '00:00:00',
+            'schedule_type' => 'Overtime',
+            'day_part' => 'whole_day',
+            'overtime' => 129,
+            'work_hrs' => 129,
+            'overtime_status' => 'Pending',
+            'dtr_source' => 'dtr',
+            'dtr_source_id' => $holidayDtr->id,
+        ]);
+
+        $service = app(DtrChangeRequestService::class);
+
+        $otRequest = $service->submitFromDtr($gleir, $holidayVisibleDtr, [
+            'request_type' => DtrChangeRequest::TYPE_OVERTIME_APPROVAL,
+            'overtime_request_scope' => DtrChangeRequest::OT_SCOPE_OVERTIME_ONLY,
+            'explanation' => 'Worked 2.2 hrs on Regular Holiday (Nov 30 / holiday shift).',
+        ]);
+
+        $this->assertSame(1, $otRequest->total_levels);
+        $this->assertSame(1, $otRequest->current_level);
+        $this->assertNull($otRequest->assigned_employee_id);
+        $this->assertSame('HR Final Approval', $otRequest->current_step_label);
+        $this->assertTrue($otRequest->isPendingHrApproval());
+        $this->assertSame('Pending HR Final Approval', $otRequest->display_status);
+        $this->assertTrue($otRequest->canBeReviewedBy($hrUser));
+        $this->assertFalse($otRequest->canBeReviewedBy($gleir));
+        $this->assertSame(1, DtrChangeRequest::query()->pendingForHr()->whereKey($otRequest->id)->count());
+
+        Filament::setCurrentPanel(Filament::getPanel('hr'));
+        Livewire::actingAs($hrUser)
+            ->test(HrDtrChangeRequests::class)
+            ->assertSuccessful()
+            ->mountTableAction('approve', $otRequest)
+            ->assertTableActionDataSet([
+                'credited_overtime_minutes' => 129,
+            ])
+            ->callMountedTableAction()
+            ->assertHasNoTableActionErrors()
+            ->assertNotified('D.T.R change request finalized & approved');
+
+        $otRequest->refresh();
+        $this->assertSame(DtrChangeRequest::STATUS_APPROVED, $otRequest->status);
+
+        $holidayVisibleDtr->refresh();
+        $holidayDtr->refresh();
+        $this->assertTrue((bool) $holidayVisibleDtr->overtime_approved);
+        $this->assertSame('Approved', $holidayVisibleDtr->overtime_status);
+        $this->assertSame(129, (int) $holidayVisibleDtr->credited_overtime);
+        $this->assertSame(129, (int) $holidayVisibleDtr->credited_work_hrs);
+        $this->assertTrue((bool) $holidayDtr->overtime_approved);
+        $this->assertSame(129, (int) $holidayDtr->credited_overtime);
+
+        // Also verify editable Forgot to Punch / Time Discrepancy under Company Default routes directly to HR
+        $forgotDtr = EmployeeVisibleDtr::query()->create([
+            'employee_id' => $gleir->id,
+            'fingerprint_id' => '97',
+            'branch_id' => $logisticsBranch->id,
+            'payroll_period_id' => $period->id,
+            'date_in' => '2026-09-08',
+            'time_in' => '08:00:00',
+            'date_out' => '2026-09-08',
+            'time_out' => null,
+            'schedule_start' => '08:00:00',
+            'schedule_end' => '18:00:00',
+            'schedule_type' => 'Regular',
+            'is_absent' => true,
+        ]);
+
+        $forgotRequest = $service->submitFromDtr($gleir, $forgotDtr, [
+            'request_type' => DtrChangeRequest::TYPE_FORGOT_TO_PUNCH,
+            'explanation' => 'Forgot to clock out at 6:00 PM.',
+        ]);
+
+        $this->assertSame(1, $forgotRequest->total_levels);
+        $this->assertTrue($forgotRequest->isPendingHrApproval());
+        $this->assertTrue($forgotRequest->canBeEditedBy($hrUser));
+        $this->assertTrue($forgotRequest->canBeReviewedBy($hrUser));
+    }
+
+    public function test_inactive_company_default_or_disabled_specific_branch_approver_still_blocks_submission(): void
+    {
+        [$stationEmployee, $stationBranch, $period, , $sicUser] = $this->setupEmployeeAndBranch();
+
+        $defaultWorkflow = LeaveApprovalWorkflow::query()->create([
+            'name' => 'Company default - HR review',
+            'is_active' => false,
+            'active_scope_key' => null,
+        ]);
+
+        $logisticsBranch = Branch::query()->create([
+            'branch_name' => 'LOGISTICS DEPT',
+            'reg_sched_start' => '08:00:00',
+            'reg_sched_end' => '18:00:00',
+        ]);
+
+        $logisticsUser = User::query()->create(['name' => 'Gleir Ligapi', 'role' => 'employee']);
+        $logisticsEmp = Employee::query()->create([
+            'user_id' => $logisticsUser->id,
+            'firstname' => 'Gleir',
+            'lastname' => 'Ligapi',
+            'company_id' => 'PF-0097',
+            'branch_id' => $logisticsBranch->id,
+            'fingerprint_id' => '97',
+        ]);
+
+        $logisticsDtr = EmployeeVisibleDtr::query()->create([
+            'employee_id' => $logisticsEmp->id,
+            'fingerprint_id' => '97',
+            'branch_id' => $logisticsBranch->id,
+            'payroll_period_id' => $period->id,
+            'date_in' => '2026-09-07',
+            'time_in' => '08:01:00',
+            'date_out' => '2026-09-07',
+            'time_out' => '10:11:00',
+            'schedule_start' => '00:00:00',
+            'schedule_end' => '00:00:00',
+            'schedule_type' => 'Overtime',
+            'overtime' => 129,
+            'work_hrs' => 129,
+        ]);
+
+        $service = app(DtrChangeRequestService::class);
+
+        // 1. Inactive Company Default workflow -> must block unscoped employee
+        try {
+            $service->submitFromDtr($logisticsEmp, $logisticsDtr, [
+                'request_type' => DtrChangeRequest::TYPE_OVERTIME_APPROVAL,
+                'overtime_request_scope' => DtrChangeRequest::OT_SCOPE_OVERTIME_ONLY,
+                'explanation' => 'Should fail while default workflow is inactive.',
+            ]);
+            $this->fail('Expected ValidationException when Company default workflow is inactive.');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('No active approval workflow with an eligible approver', $e->getMessage());
+        }
+
+        // 2. Activate Company Default workflow, disable Metro Station's SIC -> Metro Station employee must NOT bypass station workflow
+        $defaultWorkflow->update(['is_active' => true, 'active_scope_key' => '0:0:0:0']);
+        $sicUser->update(['is_disabled' => true]);
+
+        $stationDtr = EmployeeVisibleDtr::query()->create([
+            'employee_id' => $stationEmployee->id,
+            'fingerprint_id' => '1001',
+            'branch_id' => $stationBranch->id,
+            'payroll_period_id' => $period->id,
+            'date_in' => '2026-09-07',
+            'time_in' => '08:00:00',
+            'date_out' => '2026-09-07',
+            'time_out' => '18:00:00',
+            'schedule_start' => '08:00:00',
+            'schedule_end' => '17:00:00',
+            'schedule_type' => 'Regular',
+            'overtime' => 60,
+        ]);
+
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage('No active approval workflow with an eligible approver');
+
+        $service->submitFromDtr($stationEmployee, $stationDtr, [
+            'request_type' => DtrChangeRequest::TYPE_OVERTIME_APPROVAL,
+            'overtime_request_scope' => DtrChangeRequest::OT_SCOPE_OVERTIME_ONLY,
+            'explanation' => 'Station employee must not bypass disabled station SIC.',
+        ]);
+    }
 }

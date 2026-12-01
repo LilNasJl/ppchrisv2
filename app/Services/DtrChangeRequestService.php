@@ -52,7 +52,15 @@ class DtrChangeRequestService
                 ->sortByDesc(fn (LeaveApprovalWorkflow $flow): array => [$flow->specificity(), (int) $flow->id])
                 ->values();
 
-            foreach ($workflows as $flow) {
+            $specificWorkflows = $workflows
+                ->filter(fn (LeaveApprovalWorkflow $flow): bool => $flow->specificity() > 0)
+                ->values();
+
+            $defaultWorkflows = $workflows
+                ->filter(fn (LeaveApprovalWorkflow $flow): bool => $flow->specificity() === 0)
+                ->values();
+
+            foreach ($specificWorkflows as $flow) {
                 if ($flow->levels->isEmpty()) {
                     continue;
                 }
@@ -88,6 +96,32 @@ class DtrChangeRequestService
                     if (count($steps) > 0) {
                         return $steps;
                     }
+                }
+            }
+
+            // 3. Company-wide default workflow fallback (specificity === 0, e.g. "Company default - HR review"):
+            // Used only when no active specific workflow applies to the employee's scope, routing directly to HR
+            // without allowing inactive approvers in a specific station/department workflow to be bypassed.
+            if ($specificWorkflows->isEmpty() && $defaultWorkflows->isNotEmpty()) {
+                foreach ($defaultWorkflows as $defaultFlow) {
+                    if ($defaultFlow->levels->isNotEmpty()) {
+                        $steps = $this->buildStepsFromWorkflow($defaultFlow, $employee);
+                        if (count($steps) > 0) {
+                            return $steps;
+                        }
+
+                        continue;
+                    }
+
+                    return [
+                        [
+                            'level' => 1,
+                            'label' => 'HR Final Approval',
+                            'approver_employee_id' => null,
+                            'approver_name' => 'HR',
+                            'is_hr' => true,
+                        ],
+                    ];
                 }
             }
         }
