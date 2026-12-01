@@ -5,16 +5,17 @@ namespace App\Filament\Widgets;
 use App\Models\Employee;
 use App\Models\Holiday;
 use App\Models\HolidayEmployeeExclusion;
+use App\Services\AutomaticAbsenceService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Section;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Filament\Schemas\Components\Section;
 use Filament\Widgets\TableWidget;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -153,6 +154,8 @@ class HolidayExclusionTable extends TableWidget
                 'created_by' => auth()->id(),
             ]);
         });
+
+        app(AutomaticAbsenceService::class)->reconcileForHoliday($holiday);
 
         $this->flushCachedTableRecords();
 

@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\ActionHistory;
 use App\Models\Dtr;
 use App\Models\Employee;
-use App\Models\Holiday;
 use App\Models\Leave;
 use App\Models\PayrollPeriod;
 use App\Models\User;
@@ -111,7 +110,10 @@ class SaturdayWfhPolicyService
         );
         $entitlement = app(HolidayEntitlementService::class);
         $recordDates = $records->filter(fn (Dtr $record): bool => filled($record->date_in)
-            && strcasecmp(trim((string) $record->schedule_type), 'Overtime') !== 0)
+            && (
+                strcasecmp(trim((string) $record->schedule_type), 'Overtime') !== 0
+                || $this->overlapsSaturdayWindow($record)
+            ))
             ->pluck('date_in')->map(fn ($date): string => Carbon::parse($date)->toDateString())->all();
 
         $dates = [];
@@ -264,6 +266,26 @@ class SaturdayWfhPolicyService
     {
         return $employee->schedule_type === 'regular'
             && strcasecmp(trim((string) $employee->rate_type), 'monthly') === 0;
+    }
+
+    protected function overlapsSaturdayWindow(Dtr $record): bool
+    {
+        if (blank($record->date_in) || blank($record->time_in) || blank($record->date_out) || blank($record->time_out)) {
+            return false;
+        }
+
+        $dateStr = Carbon::parse($record->date_in)->toDateString();
+        $dateOutStr = Carbon::parse($record->date_out)->toDateString();
+        $actualIn = Carbon::parse("{$dateStr} {$record->time_in}");
+        $actualOut = Carbon::parse("{$dateOutStr} {$record->time_out}");
+        if ($actualOut->lessThanOrEqualTo($actualIn)) {
+            $actualOut->addDay();
+        }
+
+        $wfhStart = Carbon::parse("{$dateStr} 08:00:00");
+        $wfhEnd = Carbon::parse("{$dateStr} 11:00:00");
+
+        return $actualIn->lessThan($wfhEnd) && $wfhStart->lessThan($actualOut);
     }
 
     protected function isWfhEligible(Employee $employee, string $date): bool

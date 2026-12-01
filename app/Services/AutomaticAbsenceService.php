@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ActionHistory;
+use App\Models\Branch;
 use App\Models\Dtr;
 use App\Models\DtrChangeRequest;
 use App\Models\Employee;
@@ -269,15 +270,54 @@ class AutomaticAbsenceService
                     (int) $record->branch_id,
                 );
 
-                if (! $resolved['holiday']) {
-                    continue;
-                }
-
                 $matchedHoliday = $resolved['holiday'];
                 $excluded = (bool) $resolved['excluded'];
 
+                if (! $matchedHoliday) {
+                    if (
+                        ! $record->is_absent
+                        && ((bool) $record->is_holiday || (int) ($record->holiday_id ?? 0) === (int) $holiday->id)
+                        && $this->reconcileWorkedRecordForHolidayState($record, $employee, null, false, $table, $model)
+                    ) {
+                        $reconciled++;
+                    }
+
+                    continue;
+                }
+
                 if ($this->isAutomaticOrImportedAbsenceRecord($record)) {
                     if ($excluded) {
+                        if (strcasecmp((string) $record->schedule_type, 'Holiday') === 0) {
+                            $before = $record->getAttributes();
+                            $dayPart = $record->day_part ?: DtrDayPartService::WHOLE_DAY;
+                            $attributes = array_filter([
+                                'entry_source' => $record->entry_source ?: self::SOURCE,
+                                'schedule_type' => 'Absent',
+                                'is_absent' => true,
+                                'absence_minutes' => app(DtrDayPartService::class)->absenceMinutes((string) $record->date_in, $dayPart),
+                                'is_holiday' => false,
+                                'holiday_id' => null,
+                                'holiday_type' => null,
+                                'holiday_rate' => null,
+                                'holiday_excluded' => true,
+                            ], fn ($val, $col) => Schema::hasColumn($table, $col), ARRAY_FILTER_USE_BOTH);
+
+                            $record->forceFill($attributes)->saveQuietly();
+
+                            if (Schema::hasTable('action_histories')) {
+                                ActionHistory::query()->create([
+                                    'actor_name' => auth()->user()?->name ?: 'Holiday calendar',
+                                    'action' => 'holiday_reconciled_dtr',
+                                    'model_type' => $model,
+                                    'model_id' => $record->id,
+                                    'summary' => 'Holiday exclusion restored automatic absence entry.',
+                                    'before_data' => $before,
+                                    'after_data' => $record->getAttributes(),
+                                ]);
+                            }
+                            $reconciled++;
+                        }
+
                         continue;
                     }
 
@@ -324,15 +364,9 @@ class AutomaticAbsenceService
                 }
 
                 if (! $record->is_absent) {
-                    $attributes = array_filter([
-                        'is_holiday' => ! $excluded,
-                        'holiday_id' => $excluded ? null : $matchedHoliday->id,
-                        'holiday_type' => $excluded ? null : $matchedHoliday->type?->type,
-                        'holiday_rate' => $excluded ? null : ($matchedHoliday->type?->rate !== null ? (float) $matchedHoliday->type->rate : null),
-                        'holiday_excluded' => $excluded,
-                    ], fn ($val, $col) => Schema::hasColumn($table, $col), ARRAY_FILTER_USE_BOTH);
-
-                    $record->forceFill($attributes)->saveQuietly();
+                    if ($this->reconcileWorkedRecordForHolidayState($record, $employee, $matchedHoliday, $excluded, $table, $model)) {
+                        $reconciled++;
+                    }
                 }
             }
         }
@@ -432,7 +466,7 @@ class AutomaticAbsenceService
 
                 $dateStr = (string) $record->date_in;
                 $bId = (int) $record->branch_id;
-                $holidayKey = $dateStr . '_' . $bId;
+                $holidayKey = $dateStr.'_'.$bId;
 
                 if (! array_key_exists($holidayKey, $holidayCache)) {
                     $holidayCache[$holidayKey] = $holidayResolver->resolveForDate($dateStr, $bId);
@@ -503,22 +537,327 @@ class AutomaticAbsenceService
                 }
 
                 if (! $record->is_absent) {
-                    if ((bool) $record->is_holiday !== (! $excluded) || (int) ($record->holiday_id ?? 0) !== (int) ($excluded ? 0 : $matchedHoliday->id)) {
-                        $attributes = array_filter([
-                            'is_holiday' => ! $excluded,
-                            'holiday_id' => $excluded ? null : $matchedHoliday->id,
-                            'holiday_type' => $excluded ? null : $matchedHoliday->type?->type,
-                            'holiday_rate' => $excluded ? null : ($matchedHoliday->type?->rate !== null ? (float) $matchedHoliday->type->rate : null),
-                            'holiday_excluded' => $excluded,
-                        ], fn ($val, $col) => Schema::hasColumn($table, $col), ARRAY_FILTER_USE_BOTH);
-
-                        $record->forceFill($attributes)->saveQuietly();
+                    if ($this->reconcileWorkedRecordForHolidayState($record, $employee, $matchedHoliday, $excluded, $table, $model)) {
+                        $reconciled++;
                     }
                 }
             }
         }
 
         return $reconciled;
+    }
+
+    protected function reconcileWorkedRecordForHolidayState(
+        Dtr $record,
+        ?Employee $employee,
+        ?Holiday $matchedHoliday,
+        bool $excluded,
+        string $table,
+        string $model,
+    ): bool {
+        if ($record->is_absent || (bool) $record->is_locked) {
+            return false;
+        }
+
+        $isEffectiveHoliday = $matchedHoliday !== null && ! $excluded;
+        $holidayAttributes = [
+            'is_holiday' => $isEffectiveHoliday,
+            'holiday_id' => $isEffectiveHoliday ? $matchedHoliday->id : null,
+            'holiday_type' => $isEffectiveHoliday ? $matchedHoliday->type?->type : null,
+            'holiday_rate' => $isEffectiveHoliday
+                ? ($matchedHoliday->type?->rate !== null ? (float) $matchedHoliday->type->rate : null)
+                : null,
+            'holiday_excluded' => $matchedHoliday !== null ? $excluded : false,
+        ];
+
+        $holidayStateChanged = (bool) $record->is_holiday !== $isEffectiveHoliday
+            || (int) ($record->holiday_id ?? 0) !== (int) ($holidayAttributes['holiday_id'] ?? 0)
+            || (bool) ($record->holiday_excluded ?? false) !== (bool) $holidayAttributes['holiday_excluded']
+            || (string) ($record->holiday_type ?? '') !== (string) ($holidayAttributes['holiday_type'] ?? '')
+            || (float) ($record->holiday_rate ?? 0) !== (float) ($holidayAttributes['holiday_rate'] ?? 0);
+
+        if ($record->entry_source === SaturdayWfhDtrService::SOURCE) {
+            if ($holidayStateChanged) {
+                $filtered = array_filter(
+                    $holidayAttributes,
+                    fn ($val, $col) => Schema::hasColumn($table, $col),
+                    ARRAY_FILTER_USE_BOTH,
+                );
+                $record->forceFill($filtered)->saveQuietly();
+            }
+
+            return false;
+        }
+
+        $hasCompletedPunches = filled($record->date_in)
+            && filled($record->time_in)
+            && filled($record->date_out)
+            && filled($record->time_out);
+        $isRegularEmployee = $employee
+            && app(DtrDayPartService::class)->isRegularScheduleType($employee->schedule_type ?: 'regular');
+        $hasProtectedManualOrApprovedState = $record->isControlledOnFieldDtr()
+            || filled($record->leave_id)
+            || $record->entry_source === DtrDayPartService::SOURCE_LEAVE
+            || strcasecmp((string) $record->schedule_type, 'Leave') === 0
+            || in_array($record->overtime_status, ['Approved', 'Rejected'], true)
+            || (bool) $record->overtime_approved
+            || (bool) $record->early_clock_in_approved
+            || (bool) ($record->is_manually_edited ?? false);
+
+        if (
+            $isEffectiveHoliday
+            && $hasCompletedPunches
+            && $isRegularEmployee
+            && ! $hasProtectedManualOrApprovedState
+            && (
+                app(DtrDayPartService::class)->isRegularScheduleType($record->schedule_type)
+                || strcasecmp((string) $record->schedule_type, 'Saturday') === 0
+            )
+        ) {
+            $before = $record->getAttributes();
+            $dateIn = Carbon::parse($record->date_in)->toDateString();
+            $dateOut = Carbon::parse($record->date_out)->toDateString();
+            $timeIn = Carbon::parse($record->time_in)->format('H:i:s');
+            $timeOut = Carbon::parse($record->time_out)->format('H:i:s');
+
+            $calc = app(DtrCalculator::class)->calculate(
+                dateIn: $dateIn,
+                timeIn: $timeIn,
+                dateOut: $dateOut,
+                timeOut: $timeOut,
+                scheduleStart: null,
+                scheduleEnd: null,
+                scheduleType: 'Overtime',
+                overtimeOnly: true,
+            );
+
+            $conversionAttributes = [
+                ...$holidayAttributes,
+                'schedule_type' => 'Overtime',
+                'day_part' => DtrDayPartService::WHOLE_DAY,
+                'schedule_start' => '00:00:00',
+                'schedule_end' => '00:00:00',
+                'absence_minutes' => 0,
+                ...$calc,
+            ];
+
+            if ((bool) ($record->is_imported ?? false) && filled($record->source_row_hash ?? null)) {
+                $hashBranchId = $model === Dtr::class
+                    ? (string) $record->branch_id
+                    : (string) ($employee->branch_id ?: $record->branch_id);
+                $conversionAttributes['source_row_hash'] = hash('sha256', implode('|', [
+                    (string) ($record->payroll_period_id ?? ''),
+                    $hashBranchId,
+                    (string) ($record->fingerprint_id ?? ''),
+                    $dateIn,
+                    $timeIn,
+                    $dateOut,
+                    $timeOut,
+                    'Overtime',
+                    '00:00:00',
+                    '00:00:00',
+                ]));
+            }
+
+            $filtered = array_filter(
+                $conversionAttributes,
+                fn ($val, $col) => Schema::hasColumn($table, $col),
+                ARRAY_FILTER_USE_BOTH,
+            );
+            $record->forceFill($filtered)->saveQuietly();
+
+            if ($dateIn && Carbon::parse($dateIn)->isSaturday()) {
+                app(SaturdayWfhDtrService::class)->supersedeForActualImport([
+                    'payroll_period_id' => $record->payroll_period_id,
+                    'branch_id' => $record->branch_id,
+                    'employee_id' => $employee->id,
+                    'fingerprint_id' => $record->fingerprint_id,
+                    'date_in' => $dateIn,
+                ]);
+            }
+
+            if (Schema::hasTable('action_histories')) {
+                ActionHistory::query()->create([
+                    'actor_name' => auth()->user()?->name ?: 'Holiday calendar',
+                    'action' => 'holiday_reconciled_dtr',
+                    'model_type' => $model,
+                    'model_id' => $record->id,
+                    'summary' => 'Regular schedule punch on effective holiday converted to Overtime.',
+                    'before_data' => $before,
+                    'after_data' => $record->getAttributes(),
+                ]);
+            }
+
+            return true;
+        }
+
+        if (
+            ! $isEffectiveHoliday
+            && $hasCompletedPunches
+            && $isRegularEmployee
+            && ! $hasProtectedManualOrApprovedState
+            && strcasecmp((string) $record->schedule_type, 'Overtime') === 0
+            && ((bool) $record->is_holiday || filled($record->holiday_id))
+        ) {
+            $restored = $this->restoreHolidayOvertimeToRegularSchedule($record, $employee, $holidayAttributes, $table, $model);
+            if ($restored) {
+                return true;
+            }
+        }
+
+        if ($holidayStateChanged) {
+            $filtered = array_filter(
+                $holidayAttributes,
+                fn ($val, $col) => Schema::hasColumn($table, $col),
+                ARRAY_FILTER_USE_BOTH,
+            );
+            $record->forceFill($filtered)->saveQuietly();
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array<string, mixed>  $holidayAttributes
+     */
+    protected function restoreHolidayOvertimeToRegularSchedule(
+        Dtr $record,
+        Employee $employee,
+        array $holidayAttributes,
+        string $table,
+        string $model,
+    ): bool {
+        $dateIn = Carbon::parse($record->date_in)->toDateString();
+        $dateOut = Carbon::parse($record->date_out)->toDateString();
+        $dateObj = Carbon::parse($dateIn);
+
+        if ($dateObj->isSunday()) {
+            return false;
+        }
+
+        $usesSaturday = str($employee->rate_type ?? '')->lower()->contains('month');
+        if ($dateObj->isSaturday() && ! $usesSaturday) {
+            return false;
+        }
+
+        $branch = $employee->branch ?: ($record->branch_id ? Branch::query()->find($record->branch_id) : null);
+        $windowStart = $dateObj->isSaturday()
+            ? '08:00:00'
+            : (filled($branch?->reg_sched_start) ? Carbon::parse($branch->reg_sched_start)->format('H:i:s') : '08:00:00');
+        $windowEnd = $dateObj->isSaturday()
+            ? '11:00:00'
+            : (filled($branch?->reg_sched_end) ? Carbon::parse($branch->reg_sched_end)->format('H:i:s') : '18:00:00');
+
+        if ($windowStart === '00:00:00' && $windowEnd === '00:00:00') {
+            $windowStart = '08:00:00';
+            $windowEnd = '18:00:00';
+        }
+
+        $timeIn = Carbon::parse($record->time_in)->format('H:i:s');
+        $timeOut = Carbon::parse($record->time_out)->format('H:i:s');
+        $actualIn = Carbon::parse("{$dateIn} {$timeIn}");
+        $actualOut = Carbon::parse("{$dateOut} {$timeOut}");
+        if ($actualOut->lessThanOrEqualTo($actualIn)) {
+            $actualOut->addDay();
+        }
+
+        $scheduledStart = Carbon::parse("{$dateIn} {$windowStart}");
+        $scheduledEnd = Carbon::parse("{$dateIn} {$windowEnd}");
+        if ($scheduledEnd->lessThanOrEqualTo($scheduledStart)) {
+            $scheduledEnd->addDay();
+        }
+
+        $overlapStart = $actualIn->greaterThan($scheduledStart) ? $actualIn : $scheduledStart;
+        $overlapEnd = $actualOut->lessThan($scheduledEnd) ? $actualOut : $scheduledEnd;
+        if (! $overlapEnd->greaterThan($overlapStart)) {
+            return false;
+        }
+
+        $before = $record->getAttributes();
+        $targetScheduleType = $dateObj->isSaturday() ? 'Saturday' : 'Regular';
+        $dayPart = $targetScheduleType === 'Regular'
+            ? app(DtrDayPartService::class)->classifyRegularPunch(
+                dateIn: $dateIn,
+                timeIn: $timeIn,
+                dateOut: $dateOut,
+                timeOut: $timeOut,
+                scheduleStart: $windowStart,
+                scheduleEnd: $windowEnd,
+                scheduleType: $targetScheduleType,
+            )
+            : DtrDayPartService::WHOLE_DAY;
+
+        [$effectiveStart, $effectiveEnd] = $dayPart === DtrDayPartService::UNCLASSIFIED
+            ? [$windowStart, $windowEnd]
+            : app(DtrDayPartService::class)->scheduleWindow($dateIn, $windowStart, $windowEnd, $dayPart);
+
+        $calc = $dayPart === DtrDayPartService::UNCLASSIFIED
+            ? app(DtrCalculator::class)->emptyCalculationData()
+            : app(DtrCalculator::class)->calculate(
+                dateIn: $dateIn,
+                timeIn: $timeIn,
+                dateOut: $dateOut,
+                timeOut: $timeOut,
+                scheduleStart: $effectiveStart,
+                scheduleEnd: $effectiveEnd,
+                scheduleStartColumn: 'reg_sched_start',
+                scheduleType: $targetScheduleType,
+                dayPart: $dayPart,
+            );
+
+        $restoreAttributes = [
+            ...$holidayAttributes,
+            'schedule_type' => $targetScheduleType,
+            'day_part' => $dayPart,
+            'schedule_start' => $effectiveStart,
+            'schedule_end' => $effectiveEnd,
+            'absence_minutes' => 0,
+            ...$calc,
+            'is_absent' => false,
+        ];
+
+        if ((bool) ($record->is_imported ?? false) && filled($record->source_row_hash ?? null)) {
+            $hashBranchId = $model === Dtr::class
+                ? (string) $record->branch_id
+                : (string) ($employee->branch_id ?: $record->branch_id);
+            $restoreAttributes['source_row_hash'] = hash('sha256', implode('|', [
+                (string) ($record->payroll_period_id ?? ''),
+                $hashBranchId,
+                (string) ($record->fingerprint_id ?? ''),
+                $dateIn,
+                $timeIn,
+                $dateOut,
+                $timeOut,
+                $targetScheduleType,
+                $windowStart,
+                $windowEnd,
+            ]));
+        }
+
+        $filtered = array_filter(
+            $restoreAttributes,
+            fn ($val, $col) => Schema::hasColumn($table, $col),
+            ARRAY_FILTER_USE_BOTH,
+        );
+        $record->forceFill($filtered)->saveQuietly();
+
+        if ($model === Dtr::class) {
+            app(DtrDailyAggregationService::class)->recalculateRecord($record->refresh());
+        }
+
+        if (Schema::hasTable('action_histories')) {
+            ActionHistory::query()->create([
+                'actor_name' => auth()->user()?->name ?: 'Holiday calendar',
+                'action' => 'holiday_reconciled_dtr',
+                'model_type' => $model,
+                'model_id' => $record->id,
+                'summary' => 'Holiday exclusion or removal restored Overtime punch to Regular schedule.',
+                'before_data' => $before,
+                'after_data' => $record->getAttributes(),
+            ]);
+        }
+
+        return true;
     }
 
     protected function isAutomaticOrImportedAbsenceRecord(Dtr $record): bool

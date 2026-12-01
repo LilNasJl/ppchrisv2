@@ -7,6 +7,7 @@ use App\Models\Dtr as ModelsDtr;
 use App\Models\Employee;
 use App\Models\EmployeeVisibleDtr;
 use App\Models\PayrollPeriod;
+use App\Services\AutomaticAbsenceService;
 use App\Services\DtrAttendanceUnitService;
 use App\Services\DtrCalculator;
 use App\Services\DtrDayPartService;
@@ -558,6 +559,16 @@ class DtrManageTable extends BaseWidget
                         ->required()
                         ->live()
                         ->afterStateUpdated(function (Set $set, $state): void {
+                            if (filled($state) && $this->isRegularScheduleEmployee()) {
+                                $holidayData = $this->getHolidayData(Carbon::parse($state)->toDateString());
+                                if (! empty($holidayData['is_holiday']) && empty($holidayData['holiday_excluded'])) {
+                                    $set('dtr_type', 'overtime');
+                                    $set('day_part', null);
+
+                                    return;
+                                }
+                            }
+
                             if ($this->usesSaturdaySchedule($state)) {
                                 $set('dtr_type', 'regular');
                                 $set('day_part', null);
@@ -660,6 +671,8 @@ class DtrManageTable extends BaseWidget
             'is_locked' => 0,
             'is_absent' => 0,
         ]);
+
+        app(AutomaticAbsenceService::class)->supersede($record);
 
         app(DtrSynchronizationService::class)->syncOfficialToVisible(
             $record,
@@ -1178,11 +1191,23 @@ class DtrManageTable extends BaseWidget
     {
         $dateIn = Carbon::parse($data['date_in'])->toDateString();
         $dateOut = Carbon::parse($data['date_out'])->toDateString();
+        $holidayData = $this->getHolidayData($dateIn);
         $dtrType = $data['dtr_type'] ?? ((bool) ($data['overtime_only'] ?? false) ? 'overtime' : 'regular');
+        $selectedScheduleStartColumn = $data['schedule_start'] ?? null;
+        $isBrokenSchedule = $this->isBrokenScheduleColumn($selectedScheduleStartColumn);
+
+        if (
+            $this->isRegularScheduleEmployee()
+            && ! $isBrokenSchedule
+            && ! empty($holidayData['is_holiday'])
+            && empty($holidayData['holiday_excluded'])
+        ) {
+            $dtrType = 'overtime';
+        }
+
         $overtimeOnly = $dtrType === 'overtime';
         $usesSaturdaySchedule = ! $overtimeOnly && $this->usesSaturdaySchedule($dateIn);
-        $selectedScheduleStartColumn = $data['schedule_start'] ?? null;
-        $isBrokenSchedule = ! $usesSaturdaySchedule && $this->isBrokenScheduleColumn($selectedScheduleStartColumn);
+        $isBrokenSchedule = ! $usesSaturdaySchedule && $isBrokenSchedule;
         $dayPart = $overtimeOnly
             ? DtrDayPartService::WHOLE_DAY
             : ($isBrokenSchedule

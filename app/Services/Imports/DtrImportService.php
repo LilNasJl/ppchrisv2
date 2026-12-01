@@ -645,12 +645,19 @@ class DtrImportService
     protected function buildSourceRowHash(array $data): string
     {
         $resolvedScheduleType = $this->resolveScheduleType($data);
-        $scheduleStart = in_array($resolvedScheduleType, ['Regular', 'Saturday'], true)
-            ? (string) ($this->getScheduleStartValue($data, $resolvedScheduleType) ?? '')
-            : (string) ($data['schedule_start'] ?? '');
-        $scheduleEnd = in_array($resolvedScheduleType, ['Regular', 'Saturday'], true)
-            ? (string) ($this->getScheduleEndValue($data, $resolvedScheduleType) ?? '')
-            : (string) ($data['schedule_end'] ?? '');
+        $convertedToOvertime = $resolvedScheduleType === 'Overtime'
+            && $this->normalizeScheduleType($data['schedule_type'] ?? null) !== 'Overtime';
+
+        $scheduleStart = $convertedToOvertime
+            ? '00:00:00'
+            : (in_array($resolvedScheduleType, ['Regular', 'Saturday'], true)
+                ? (string) ($this->getScheduleStartValue($data, $resolvedScheduleType) ?? '')
+                : (string) ($data['schedule_start'] ?? ''));
+        $scheduleEnd = $convertedToOvertime
+            ? '00:00:00'
+            : (in_array($resolvedScheduleType, ['Regular', 'Saturday'], true)
+                ? (string) ($this->getScheduleEndValue($data, $resolvedScheduleType) ?? '')
+                : (string) ($data['schedule_end'] ?? ''));
 
         $fields = [
             (string) ($data['payroll_period_id'] ?? ''),
@@ -779,10 +786,10 @@ class DtrImportService
 
         $calculation = $this->calculateImportedDtrData($data);
 
-        if (
-            $this->normalizeScheduleType($data['schedule_type'] ?? null) === 'Overtime'
-            && ($calculation['schedule_type'] ?? null) !== 'Overtime'
-        ) {
+        $normalizedSourceType = $this->normalizeScheduleType($data['schedule_type'] ?? null);
+        $resolvedCalculationType = $calculation['schedule_type'] ?? null;
+
+        if (($normalizedSourceType === 'Overtime') !== ($resolvedCalculationType === 'Overtime')) {
             return $calculation;
         }
 
@@ -835,12 +842,14 @@ class DtrImportService
         }
 
         if ($scheduleType === 'Overtime') {
+            $convertedFromRegular = $this->normalizeScheduleType($data['schedule_type'] ?? null) !== 'Overtime';
+
             return [
                 'schedule_type' => $scheduleType,
                 'day_part' => DtrDayPartService::WHOLE_DAY,
                 'entry_source' => DtrDayPartService::SOURCE_IMPORTED,
-                'schedule_start' => $data['schedule_start'] ?? '00:00:00',
-                'schedule_end' => $data['schedule_end'] ?? '00:00:00',
+                'schedule_start' => $convertedFromRegular ? '00:00:00' : ($data['schedule_start'] ?? '00:00:00'),
+                'schedule_end' => $convertedFromRegular ? '00:00:00' : ($data['schedule_end'] ?? '00:00:00'),
                 'absence_minutes' => 0,
                 ...app(DtrCalculator::class)->calculate(
                     dateIn: $data['date_in'],
@@ -951,25 +960,48 @@ class DtrImportService
     }
 
     /**
-     * Find an existing imported "Overtime" record for the exact same punch session that should be
-     * repaired in-place to Regular/Saturday when re-imported or re-synced.
+     * Find an existing imported record for the exact same punch session whose schedule_type
+     * should be repaired in-place (either Overtime -> Regular/Saturday on normal days, or
+     * Regular/Saturday -> Overtime on effective holidays) when re-imported or re-synced.
      *
      * @param  array<string, mixed>  $data
      * @param  array<string, mixed>  $metadata
      */
     protected function findRepairableOvertimeRecord(array $data, array $metadata): ?Dtr
     {
-        if (
-            $this->isAbsenceRow($data)
-            || ! in_array($metadata['schedule_type'] ?? null, ['Regular', 'Saturday'], true)
-        ) {
+        if ($this->isAbsenceRow($data)) {
+            return null;
+        }
+
+        $targetType = $metadata['schedule_type'] ?? null;
+        $repairsOvertimeToRegular = in_array($targetType, ['Regular', 'Saturday'], true);
+        $repairsRegularToHolidayOvertime = $targetType === 'Overtime'
+            && $this->shouldConvertRegularScheduleToHolidayOvertime($data);
+
+        if (! $repairsOvertimeToRegular && ! $repairsRegularToHolidayOvertime) {
             return null;
         }
 
         $records = $this->getPotentialConflictRecords($data);
 
-        $match = $records->first(function (Dtr $record) use ($data): bool {
-            if ($record->is_locked || $record->schedule_type !== 'Overtime') {
+        $match = $records->first(function (Dtr $record) use ($data, $repairsOvertimeToRegular): bool {
+            if (
+                $record->is_locked
+                || $record->isControlledOnFieldDtr()
+                || filled($record->leave_id)
+                || in_array($record->overtime_status, ['Approved', 'Rejected'], true)
+                || (bool) $record->overtime_approved
+                || (bool) $record->early_clock_in_approved
+                || (bool) ($record->is_manually_edited ?? false)
+            ) {
+                return false;
+            }
+
+            if ($repairsOvertimeToRegular && $record->schedule_type !== 'Overtime') {
+                return false;
+            }
+
+            if (! $repairsOvertimeToRegular && ! in_array($record->schedule_type, ['Regular', 'Saturday'], true)) {
                 return false;
             }
 
@@ -1167,9 +1199,36 @@ class DtrImportService
     /** @param array<string, mixed> $data */
     protected function replacesSaturdayWfh(array $data): bool
     {
-        return ! $this->isAbsenceRow($data)
-            && $this->resolveScheduleType($data) !== 'Overtime'
-            && Carbon::parse($data['date_in'])->isSaturday();
+        if ($this->isAbsenceRow($data) || blank($data['date_in'] ?? null) || ! Carbon::parse($data['date_in'])->isSaturday()) {
+            return false;
+        }
+
+        if ($this->resolveScheduleType($data) !== 'Overtime') {
+            return true;
+        }
+
+        return $this->overlapsSaturdayWfhWindow($data);
+    }
+
+    /** @param array<string, mixed> $data */
+    protected function overlapsSaturdayWfhWindow(array $data): bool
+    {
+        foreach (['date_in', 'time_in', 'date_out', 'time_out'] as $key) {
+            if (blank($data[$key] ?? null)) {
+                return false;
+            }
+        }
+
+        $actualIn = Carbon::parse("{$data['date_in']} {$data['time_in']}");
+        $actualOut = Carbon::parse("{$data['date_out']} {$data['time_out']}");
+        if ($actualOut->lessThanOrEqualTo($actualIn)) {
+            $actualOut->addDay();
+        }
+
+        $wfhStart = Carbon::parse("{$data['date_in']} 08:00:00");
+        $wfhEnd = Carbon::parse("{$data['date_in']} 11:00:00");
+
+        return $actualIn->lessThan($wfhEnd) && $wfhStart->lessThan($actualOut);
     }
 
     /**
@@ -1256,6 +1315,10 @@ class DtrImportService
                 : 'Regular';
         }
 
+        if ($this->shouldConvertRegularScheduleToHolidayOvertime($data, $scheduleType)) {
+            return 'Overtime';
+        }
+
         if (
             $isSaturday
             && $this->employeeUsesSaturdaySchedule($data)
@@ -1269,6 +1332,41 @@ class DtrImportService
         }
 
         return $scheduleType;
+    }
+
+    /**
+     * Regular-schedule employees with completed Time In and Time Out on an effective holiday
+     * are automatically recorded as Overtime with holiday compensation.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function shouldConvertRegularScheduleToHolidayOvertime(array $data, ?string $normalizedScheduleType = null): bool
+    {
+        if ($this->isAbsenceRow($data)) {
+            return false;
+        }
+
+        $scheduleType = $normalizedScheduleType ?? $this->normalizeScheduleType($data['schedule_type'] ?? null);
+
+        if (! in_array($scheduleType, ['Regular', 'Saturday'], true)) {
+            return false;
+        }
+
+        foreach (['date_in', 'time_in', 'date_out', 'time_out'] as $key) {
+            if (blank($data[$key] ?? null)) {
+                return false;
+            }
+        }
+
+        $employee = $this->getEmployee($data);
+
+        if (! $employee || ! app(DtrDayPartService::class)->isRegularScheduleType($employee->schedule_type ?: 'regular')) {
+            return false;
+        }
+
+        $holidayData = $this->getHolidayData($data);
+
+        return ! empty($holidayData['is_holiday']) && empty($holidayData['holiday_excluded']);
     }
 
     /**

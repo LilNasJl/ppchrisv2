@@ -17,6 +17,10 @@ class Holiday extends Model
         static::saved(function (Holiday $holiday): void {
             app(AutomaticAbsenceService::class)->reconcileForHoliday($holiday);
         });
+
+        static::deleted(function (Holiday $holiday): void {
+            app(AutomaticAbsenceService::class)->reconcileForHoliday($holiday);
+        });
     }
 
     protected $fillable = [

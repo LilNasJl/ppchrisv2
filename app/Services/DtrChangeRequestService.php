@@ -7,7 +7,6 @@ use App\Models\Dtr;
 use App\Models\DtrChangeRequest;
 use App\Models\Employee;
 use App\Models\EmployeeVisibleDtr;
-use App\Models\LeaveApprovalAccess;
 use App\Models\LeaveApprovalWorkflow;
 use App\Models\PayrollPeriod;
 use App\Models\User;
@@ -638,8 +637,8 @@ class DtrChangeRequestService
                     ]);
                 }
 
-                $actualIn = Carbon::parse($dateIn->toDateString() . ' ' . $timeInStr);
-                $actualOut = Carbon::parse($dateOut->toDateString() . ' ' . $timeOutStr);
+                $actualIn = Carbon::parse($dateIn->toDateString().' '.$timeInStr);
+                $actualOut = Carbon::parse($dateOut->toDateString().' '.$timeOutStr);
 
                 if ($dateIn->toDateString() === $dateOut->toDateString() && $actualOut->lessThanOrEqualTo($actualIn)) {
                     throw ValidationException::withMessages([
@@ -648,7 +647,7 @@ class DtrChangeRequestService
                 }
 
                 $dateInKey = $dateIn->toDateString();
-                $entryDateSchedKey = $dateInKey . '::' . $normScheduleType;
+                $entryDateSchedKey = $dateInKey.'::'.$normScheduleType;
                 if (in_array($entryDateSchedKey, $seenDateSchedules, true)) {
                     $schedLabel = self::scheduleTypeLabel($scheduleType);
                     throw ValidationException::withMessages([
@@ -1919,11 +1918,22 @@ class DtrChangeRequestService
             foreach ($entries as $entry) {
                 $entryDate = Carbon::parse($entry['date_in'])->toDateString();
                 $normEntryType = self::normalizeScheduleType($entry['schedule_type'] ?? 'Regular');
+                if (
+                    $employee
+                    && app(DtrDayPartService::class)->isRegularScheduleType($employee->schedule_type ?: 'regular')
+                    && in_array($normEntryType, ['regular', 'saturday'], true)
+                ) {
+                    $entryHoliday = app(HolidayEntitlementService::class)->dtrHolidayData($employee, $entryDate, (int) ($request->branch_id ?: $employee->branch_id));
+                    if (! empty($entryHoliday['is_holiday']) && empty($entryHoliday['holiday_excluded'])) {
+                        $normEntryType = 'overtime';
+                    }
+                }
 
                 $existingOfficialTypes = Dtr::query()
                     ->where('payroll_period_id', $period->id)
                     ->whereDate('date_in', $entryDate)
                     ->where('fingerprint_id', $fingerprintId)
+                    ->where(fn ($q) => $q->whereNull('entry_source')->orWhere('entry_source', '!=', AutomaticAbsenceService::SOURCE))
                     ->pluck('schedule_type')
                     ->map(fn ($t) => self::normalizeScheduleType($t))
                     ->all();
@@ -1932,11 +1942,12 @@ class DtrChangeRequestService
                     ->where('payroll_period_id', $period->id)
                     ->whereDate('date_in', $entryDate)
                     ->where('employee_id', $request->employee_id)
+                    ->where(fn ($q) => $q->whereNull('entry_source')->orWhere('entry_source', '!=', AutomaticAbsenceService::SOURCE))
                     ->pluck('schedule_type')
                     ->map(fn ($t) => self::normalizeScheduleType($t))
                     ->all();
 
-                if (in_array($normEntryType, $existingOfficialTypes, true) || in_array($normEntryType, $existingVisibleTypes, true)) {
+                if ($normEntryType !== 'overtime' && (in_array($normEntryType, $existingOfficialTypes, true) || in_array($normEntryType, $existingVisibleTypes, true))) {
                     $schedLabel = self::scheduleTypeLabel($entry['schedule_type'] ?? 'Regular');
                     throw new \DomainException("Cannot finalize approval: An attendance record already exists for {$entryDate} with schedule type {$schedLabel}. No records were created.");
                 }
@@ -2065,6 +2076,22 @@ class DtrChangeRequestService
             : null;
 
         $normType = self::normalizeScheduleType($scheduleType);
+        $holidayData = $branch
+            ? app(HolidayEntitlementService::class)->dtrHolidayData($employee, $dateIn, (int) $branch->id)
+            : app(HolidayEntitlementService::class)->dtrHolidayData($employee, $dateIn, $employee?->branch_id ? (int) $employee->branch_id : null);
+
+        if (
+            $employee
+            && app(DtrDayPartService::class)->isRegularScheduleType($employee->schedule_type ?: 'regular')
+            && in_array($normType, ['regular', 'saturday'], true)
+            && ! empty($holidayData['is_holiday'])
+            && empty($holidayData['holiday_excluded'])
+        ) {
+            $scheduleType = 'Overtime';
+            $normType = 'overtime';
+            $scheduleStart = '00:00:00';
+            $scheduleEnd = '00:00:00';
+        }
 
         // Auto-resolve schedule from branch if not provided
         if (blank($scheduleStart) || blank($scheduleEnd)) {
@@ -2108,7 +2135,6 @@ class DtrChangeRequestService
         );
 
         $fingerprintId = (string) ($employee->fingerprint_id ?: $employee->uid ?: $employee->company_id);
-        $holidayData = $branch ? app(HolidayEntitlementService::class)->dtrHolidayData($employee, $dateIn, (int) $branch->id) : [];
 
         $dtrPayload = [
             'payroll_period_id' => $period->id,
@@ -2137,11 +2163,14 @@ class DtrChangeRequestService
         $visible = EmployeeVisibleDtr::query()->create([
             ...$dtrPayload,
             'employee_id' => $employee->id,
+            'dtr_source_id' => $official->id,
             'is_manually_edited' => true,
             'manual_edited_at' => now(),
             'manual_edited_by_employee_id' => $reviewer?->id,
             'needs_review' => false,
         ]);
+
+        app(AutomaticAbsenceService::class)->supersede($official);
     }
 
     /**
@@ -2202,6 +2231,45 @@ class DtrChangeRequestService
         $scheduleEnd = $proposedValues['schedule_end'] ?? $record->schedule_end;
         $scheduleType = $proposedValues['schedule_type'] ?? $record->schedule_type ?? 'Regular';
         $comment = $proposedValues['comment'] ?? $record->comment;
+        $dayPart = $proposedValues['day_part'] ?? $record->day_part ?? 'whole_day';
+        $holidayFields = [];
+
+        if ($timeIn !== '' && $timeOut !== '') {
+            $employee = filled($record->employee_id ?? null)
+                ? Employee::query()->find($record->employee_id)
+                : null;
+            if (! $employee && filled($record->fingerprint_id ?? null)) {
+                $variants = app(SaturdayWfhDtrService::class)->fingerprintVariants($record->fingerprint_id);
+                $employee = Employee::query()
+                    ->where('branch_id', $record->branch_id)
+                    ->where(fn ($q) => $q->whereIn('fingerprint_id', $variants)->orWhereIn('uid', $variants))
+                    ->first();
+            }
+
+            if (filled($dateIn)) {
+                $holidayFields = app(HolidayEntitlementService::class)->dtrHolidayData(
+                    $employee,
+                    (string) $dateIn,
+                    $record->branch_id ? (int) $record->branch_id : null,
+                );
+            }
+
+            $isRegularOrForgot = in_array(self::normalizeScheduleType($scheduleType), ['regular', 'saturday'], true)
+                || str_contains(strtolower((string) $scheduleType), 'forgot');
+
+            if (
+                $employee
+                && app(DtrDayPartService::class)->isRegularScheduleType($employee->schedule_type ?: 'regular')
+                && $isRegularOrForgot
+                && ! empty($holidayFields['is_holiday'])
+                && empty($holidayFields['holiday_excluded'])
+            ) {
+                $scheduleType = 'Overtime';
+                $scheduleStart = '00:00:00';
+                $scheduleEnd = '00:00:00';
+                $dayPart = DtrDayPartService::WHOLE_DAY;
+            }
+        }
 
         $calc = [];
         if ($timeIn !== '' && $timeOut !== '') {
@@ -2215,7 +2283,7 @@ class DtrChangeRequestService
                 scheduleStartColumn: $proposedValues['schedule_start_column'] ?? null,
                 scheduleType: (string) $scheduleType,
                 overtimeOnly: $scheduleType === 'Overtime',
-                dayPart: $proposedValues['day_part'] ?? $record->day_part ?? 'whole_day',
+                dayPart: $dayPart,
             );
         }
 
@@ -2225,6 +2293,13 @@ class DtrChangeRequestService
             ? ($hasPendingOvertime ? 'Approved' : 'n/a')
             : ($calc['overtime_status'] ?? ($hasPendingOvertime ? 'Pending' : 'n/a'));
 
+        $table = $record->getTable();
+        $filteredHolidayFields = array_filter(
+            $holidayFields,
+            fn ($val, $col) => Schema::hasColumn($table, $col),
+            ARRAY_FILTER_USE_BOTH,
+        );
+
         $record->forceFill([
             'date_in' => $dateIn,
             'time_in' => $timeIn !== '' ? $timeIn : null,
@@ -2233,7 +2308,9 @@ class DtrChangeRequestService
             'schedule_start' => $scheduleStart,
             'schedule_end' => $scheduleEnd,
             'schedule_type' => $scheduleType,
+            'day_part' => $dayPart,
             'comment' => $comment,
+            ...$filteredHolidayFields,
             'late' => $calc['late'] ?? 0,
             'undertime' => $calc['undertime'] ?? 0,
             'overtime' => $calc['overtime'] ?? 0,

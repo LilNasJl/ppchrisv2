@@ -5,10 +5,18 @@ namespace Tests\Feature;
 use App\Models\Branch;
 use App\Models\Dtr;
 use App\Models\Employee;
+use App\Models\EmployeeVisibleDtr;
+use App\Models\Holiday;
+use App\Models\HolidayEmployeeExclusion;
+use App\Models\HolidayType;
 use App\Models\PayrollPeriod;
 use App\Models\User;
+use App\Services\AutomaticAbsenceService;
 use App\Services\DtrAttendanceUnitService;
+use App\Services\DtrDayPartService;
 use App\Services\Imports\DtrImportService;
+use App\Services\OvertimeApprovalService;
+use App\Services\PayrollCalculator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Tests\TestCase;
@@ -855,6 +863,191 @@ class DtrImportServiceTest extends TestCase
         $this->assertSame(1, $result['failed']);
         $this->assertStringContainsString('status is invalid', $result['errors'][0]['message']);
         $this->assertDatabaseCount('dtrs', 0);
+    }
+
+    public function test_regular_schedule_employee_punch_on_holiday_is_recorded_as_pending_overtime_and_repaired_on_resync(): void
+    {
+        [$branch, $period] = $this->importContext();
+        $period->update([
+            'date_start' => '2026-11-26',
+            'date_end' => '2026-12-10',
+            'date_payout' => '2026-12-15',
+        ]);
+
+        $regularEmployee = Employee::query()->create([
+            'uid' => 'PF-0097',
+            'firstname' => 'Gleir',
+            'lastname' => 'Ligapi',
+            'branch_id' => $branch->id,
+            'fingerprint_id' => '992759',
+            'employment_type' => 'Permanent',
+            'schedule_type' => 'regular',
+            'rate_type' => 'monthly',
+            'monthly_rate' => 15500,
+            'daily_rate' => 596.15,
+        ]);
+
+        $shiftEmployee = Employee::query()->create([
+            'uid' => 'PF-0200',
+            'firstname' => 'Shift',
+            'lastname' => 'Worker',
+            'branch_id' => $branch->id,
+            'fingerprint_id' => '888111',
+            'employment_type' => 'Permanent',
+            'schedule_type' => 'daily',
+            'rate_type' => 'daily',
+            'daily_rate' => 500,
+        ]);
+
+        $regHolidayType = HolidayType::query()->firstOrCreate(
+            ['type' => 'Regular Holiday'],
+            ['rate' => 200],
+        );
+        $holiday = Holiday::query()->create([
+            'branch_id' => null,
+            'holiday_type_id' => $regHolidayType->id,
+            'date' => '2026-11-30',
+            'month_day' => '11-30',
+            'title' => 'Bonifacio Day',
+            'is_recurring' => true,
+        ]);
+
+        // 1. Regular-schedule employee punching Regular Sched 1 on Monday Nov 30, 2026 -> Overtime (Pending)
+        $gleirRow = $this->row($branch, $period, [
+            'Fingerprint ID' => '992759',
+            'Name' => 'GLEIR',
+            'Date In' => '2026-11-30',
+            'Time In' => '08:01:44',
+            'Date Out' => '2026-11-30',
+            'Time Out' => '10:11:29',
+            'Schedule Type' => 'Regular Sched 1',
+            'Schedule Start' => '08:00:00',
+            'Schedule End' => '18:00:00',
+            'Source Session ID' => 'B52D139910',
+        ]);
+
+        // 2. Shift employee punching Shift1 on same holiday -> remains Shift1
+        $shiftRow = $this->row($branch, $period, [
+            'Fingerprint ID' => '888111',
+            'Name' => 'SHIFT',
+            'Date In' => '2026-11-30',
+            'Time In' => '06:00:00',
+            'Date Out' => '2026-11-30',
+            'Time Out' => '14:00:00',
+            'Schedule Type' => 'Shift1',
+            'Schedule Start' => '06:00:00',
+            'Schedule End' => '14:00:00',
+            'Source Session ID' => 'SHFT1130',
+        ]);
+
+        // 3. Second non-overlapping holiday session for the Regular employee -> also Overtime (no conflict)
+        $gleirAfternoonRow = $this->row($branch, $period, [
+            'Fingerprint ID' => '992759',
+            'Name' => 'GLEIR',
+            'Date In' => '2026-11-30',
+            'Time In' => '13:00:00',
+            'Date Out' => '2026-11-30',
+            'Time Out' => '15:00:00',
+            'Schedule Type' => 'Regular Sched 1',
+            'Schedule Start' => '08:00:00',
+            'Schedule End' => '18:00:00',
+            'Source Session ID' => 'B52D139911',
+        ]);
+
+        $result = app(DtrImportService::class)->importRows([$gleirRow, $shiftRow, $gleirAfternoonRow], 'Biometrics Payroll: ADMIN');
+
+        $this->assertSame(3, $result['successful'], json_encode($result));
+        $this->assertSame(0, $result['failed']);
+
+        $gleirMorning = Dtr::query()->where('source_session_id', 'B52D139910')->sole();
+        $this->assertSame('Overtime', $gleirMorning->schedule_type);
+        $this->assertSame('whole_day', $gleirMorning->day_part);
+        $this->assertSame('00:00:00', $gleirMorning->schedule_start);
+        $this->assertSame('00:00:00', $gleirMorning->schedule_end);
+        $this->assertSame(0, (int) $gleirMorning->late);
+        $this->assertSame(0, (int) $gleirMorning->undertime);
+        $this->assertSame(129, (int) $gleirMorning->overtime);
+        $this->assertSame(129, (int) $gleirMorning->work_hrs);
+        $this->assertSame(0, (int) $gleirMorning->credited_overtime);
+        $this->assertSame(0, (int) $gleirMorning->credited_work_hrs);
+        $this->assertSame('Pending', $gleirMorning->overtime_status);
+        $this->assertTrue((bool) $gleirMorning->is_holiday);
+        $this->assertSame('Regular Holiday', $gleirMorning->holiday_type);
+        $this->assertSame(0, app(DtrDayPartService::class)->effectiveLate($gleirMorning));
+        $this->assertSame(0, app(DtrDayPartService::class)->effectiveUndertime($gleirMorning));
+
+        $gleirAfternoon = Dtr::query()->where('source_session_id', 'B52D139911')->sole();
+        $this->assertSame('Overtime', $gleirAfternoon->schedule_type);
+        $this->assertSame(120, (int) $gleirAfternoon->overtime);
+        $this->assertSame('Pending', $gleirAfternoon->overtime_status);
+
+        $shiftRecord = Dtr::query()->where('source_session_id', 'SHFT1130')->sole();
+        $this->assertSame('Shift1', $shiftRecord->schedule_type);
+        $this->assertSame(480, (int) $shiftRecord->credited_work_hrs);
+
+        // Verify payroll once the morning 129m holiday overtime is approved
+        $gleirAfternoon->forceDelete();
+        EmployeeVisibleDtr::query()->where('source_session_id', 'B52D139911')->forceDelete();
+        app(OvertimeApprovalService::class)->approve($gleirMorning, 129, null);
+        $pay = app(PayrollCalculator::class)->row($regularEmployee->fresh(), $period);
+        $this->assertEquals(160.22, $pay['overtime_amount']);
+        $this->assertEquals(256.35, $pay['regular_holiday']);
+        $this->assertEquals(0, $pay['late']);
+        $this->assertEquals(0, $pay['undertime_amount']);
+        $this->assertEquals(0, $pay['halfday']);
+
+        // Undo approval and simulate legacy pre-patch Regular morning record, then test in-place repair on re-sync
+        app(OvertimeApprovalService::class)->undo($gleirMorning->fresh());
+        $gleirMorning->forceFill([
+            'schedule_type' => 'Regular',
+            'day_part' => 'morning',
+            'schedule_start' => '08:00:00',
+            'schedule_end' => '12:00:00',
+            'late' => 1,
+            'undertime' => 108,
+            'overtime' => 0,
+            'work_hrs' => 131,
+            'credited_work_hrs' => 131,
+            'overtime_status' => 'n/a',
+            'source_row_hash' => hash('sha256', 'legacy-regular-holiday-hash'),
+        ])->saveQuietly();
+
+        $resync = app(DtrImportService::class)->importRows([$gleirRow], 'Biometrics Payroll: ADMIN');
+        $this->assertSame(1, $resync['successful'], json_encode($resync));
+        $repaired = $gleirMorning->fresh();
+        $this->assertSame('Overtime', $repaired->schedule_type);
+        $this->assertSame('whole_day', $repaired->day_part);
+        $this->assertSame('00:00:00', $repaired->schedule_start);
+        $this->assertSame('00:00:00', $repaired->schedule_end);
+        $this->assertSame(0, (int) $repaired->late);
+        $this->assertSame(0, (int) $repaired->undertime);
+        $this->assertSame(129, (int) $repaired->overtime);
+        $this->assertSame('Pending', $repaired->overtime_status);
+
+        // Verify holiday exclusion restores the record back to Regular morning when reconciled
+        HolidayEmployeeExclusion::query()->create([
+            'holiday_id' => $holiday->id,
+            'employee_id' => $regularEmployee->id,
+            'occurrence_date' => '2026-11-30',
+            'applies_every_year' => false,
+        ]);
+        app(AutomaticAbsenceService::class)->reconcileForHoliday($holiday);
+
+        $excludedRecord = $gleirMorning->fresh();
+        $this->assertSame('Regular', $excludedRecord->schedule_type);
+        $this->assertSame('morning', $excludedRecord->day_part);
+        $this->assertFalse((bool) $excludedRecord->is_holiday);
+        $this->assertTrue((bool) $excludedRecord->holiday_excluded);
+
+        // Removing the exclusion converts it back to Holiday Overtime
+        HolidayEmployeeExclusion::query()->delete();
+        app(AutomaticAbsenceService::class)->reconcileForHoliday($holiday);
+
+        $reincludedRecord = $gleirMorning->fresh();
+        $this->assertSame('Overtime', $reincludedRecord->schedule_type);
+        $this->assertSame('whole_day', $reincludedRecord->day_part);
+        $this->assertSame('Pending', $reincludedRecord->overtime_status);
+        $this->assertTrue((bool) $reincludedRecord->is_holiday);
     }
 
     /**

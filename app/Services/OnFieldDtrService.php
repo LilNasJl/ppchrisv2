@@ -221,6 +221,8 @@ class OnFieldDtrService
 
                 $visible = EmployeeVisibleDtr::query()->create($visibleAttributes);
 
+                app(AutomaticAbsenceService::class)->supersede($official);
+
                 $firstOfficial ??= $official;
                 $firstVisible ??= $visible;
             }
@@ -822,7 +824,20 @@ class OnFieldDtrService
         $explicitStart = $entry['schedule_start'] ?? $submission->schedule_start ?? null;
         $explicitEnd = $entry['schedule_end'] ?? $submission->schedule_end ?? null;
 
-        if (filled($explicitType) && filled($explicitStart) && filled($explicitEnd)) {
+        $holidayData = app(HolidayEntitlementService::class)->dtrHolidayData($employee, $dateIn, (int) $branch->getKey());
+        $isRegularEmployeeOnEffectiveHoliday = app(DtrDayPartService::class)->isRegularScheduleType($employee->schedule_type ?: 'regular')
+            && ! empty($holidayData['is_holiday'])
+            && empty($holidayData['holiday_excluded']);
+
+        if ($isRegularEmployeeOnEffectiveHoliday && (blank($explicitType) || in_array($this->normalizeScheduleTypeLabel((string) $explicitType), ['Regular', 'Saturday', 'Overtime'], true))) {
+            $schedule = [
+                'type' => 'Overtime',
+                'column' => null,
+                'start' => '00:00:00',
+                'end' => '00:00:00',
+                'day_part' => DtrDayPartService::WHOLE_DAY,
+            ];
+        } elseif (filled($explicitType) && filled($explicitStart) && filled($explicitEnd)) {
             $normalizedType = $this->normalizeScheduleTypeLabel((string) $explicitType);
             $schedule = [
                 'type' => $normalizedType,
@@ -833,10 +848,11 @@ class OnFieldDtrService
                     'Brkn1' => 'broken_shift1_start',
                     'Brkn2' => 'broken_shift2_start',
                     'Brkn3' => 'broken_shift3_start',
+                    'Overtime' => null,
                     default => 'reg_sched_start',
                 },
-                'start' => Carbon::parse((string) $explicitStart)->format('H:i:s'),
-                'end' => Carbon::parse((string) $explicitEnd)->format('H:i:s'),
+                'start' => $normalizedType === 'Overtime' ? '00:00:00' : Carbon::parse((string) $explicitStart)->format('H:i:s'),
+                'end' => $normalizedType === 'Overtime' ? '00:00:00' : Carbon::parse((string) $explicitEnd)->format('H:i:s'),
                 'day_part' => match ($normalizedType) {
                     'Brkn1' => DtrDayPartService::MORNING,
                     'Brkn2' => DtrDayPartService::AFTERNOON,
@@ -919,6 +935,21 @@ class OnFieldDtrService
 
     private function resolveSchedule(Employee $employee, Branch $branch, string $dateIn, string $timeIn): array
     {
+        $isRegularEmployee = app(DtrDayPartService::class)->isRegularScheduleType($employee->schedule_type ?: 'regular');
+
+        if ($isRegularEmployee) {
+            $holidayData = app(HolidayEntitlementService::class)->dtrHolidayData($employee, $dateIn, (int) $branch->getKey());
+            if (Carbon::parse($dateIn)->isSunday() || (! empty($holidayData['is_holiday']) && empty($holidayData['holiday_excluded']))) {
+                return [
+                    'type' => 'Overtime',
+                    'column' => null,
+                    'start' => '00:00:00',
+                    'end' => '00:00:00',
+                    'day_part' => DtrDayPartService::WHOLE_DAY,
+                ];
+            }
+        }
+
         $monthlyRate = str($employee->rate_type ?? '')->lower()->contains('month');
 
         if ($monthlyRate && Carbon::parse($dateIn)->isSaturday()) {
@@ -1017,6 +1048,7 @@ class OnFieldDtrService
 
         $conflict = $official
             ->concat($visible)
+            ->reject(fn (Dtr $record): bool => $record->entry_source === AutomaticAbsenceService::SOURCE)
             ->unique(fn (Dtr $record): string => $record->getTable().':'.$record->getKey())
             ->contains(fn (Dtr $record): bool => $this->intervalsConflict($record, $data));
 

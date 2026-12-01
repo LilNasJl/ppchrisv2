@@ -16,6 +16,7 @@ use App\Services\AutomaticAbsenceService;
 use App\Services\Imports\DtrImportService;
 use App\Services\Imports\EmployeeVisibleDtrImportService;
 use App\Services\LeaveDtrService;
+use App\Services\OvertimeApprovalService;
 use App\Services\PayrollCalculator;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -390,7 +391,7 @@ class AutomaticAbsenceImportTest extends TestCase
         $this->assertEquals(10400, $pay['gross_pay']);
     }
 
-    public function test_monthly_employee_working_on_holiday_receives_option1_holiday_pay_without_penalties(): void
+    public function test_monthly_employee_working_on_holiday_is_recorded_as_pending_overtime_with_holiday_compensation_once_approved(): void
     {
         $this->employee->update(['monthly_rate' => 20800, 'daily_rate' => 800]);
         $type = HolidayType::query()->firstOrCreate(['type' => 'Regular Holiday'], ['rate' => 200]);
@@ -399,26 +400,36 @@ class AutomaticAbsenceImportTest extends TestCase
             'date' => '2026-10-12', 'title' => 'Weekday Regular Holiday', 'is_recurring' => false,
         ]);
 
-        // Full 9-hour weekday schedule (08:00 to 18:00 minus 1h lunch = 540 mins) -> 9h * 100/hr = 900 holiday pay
-        app(DtrImportService::class)->importRows([$this->punch('08:00:00', '18:00:00', '2026-10-12')], '9h Holiday Work');
-        $pay9h = app(PayrollCalculator::class)->row($this->employee->fresh(), $this->period);
-        $this->assertEquals(900, $pay9h['regular_holiday']);
-        $this->assertEquals(0, $pay9h['late']);
-        $this->assertEquals(0, $pay9h['undertime_amount']);
-        $this->assertEquals(0, $pay9h['halfday']);
-        $this->assertEquals(11300, $pay9h['gross_pay']);
-
-        // Partial 4-hour morning work on holiday (08:00 to 12:00 = 240 mins) -> 400 holiday pay, 0 half-day/undertime penalty
-        Dtr::query()->forceDelete();
-        EmployeeVisibleDtr::query()->forceDelete();
-        app()->forgetInstance(DtrImportService::class);
+        // Morning punch on holiday (08:00 to 12:00 = 240 mins) -> recorded as Overtime (Pending), 0 late/undertime/halfday
         app(DtrImportService::class)->importRows([$this->punch('08:00:00', '12:00:00', '2026-10-12')], '4h Holiday Work');
-        $pay4h = app(PayrollCalculator::class)->row($this->employee->fresh(), $this->period);
-        $this->assertEquals(400, $pay4h['regular_holiday']);
-        $this->assertEquals(0, $pay4h['halfday']);
-        $this->assertEquals(0, $pay4h['late']);
-        $this->assertEquals(0, $pay4h['undertime_amount']);
-        $this->assertEquals(10800, $pay4h['gross_pay']);
+        $dtr = Dtr::query()->whereDate('date_in', '2026-10-12')->sole();
+        $this->assertSame('Overtime', $dtr->schedule_type);
+        $this->assertSame('whole_day', $dtr->day_part);
+        $this->assertSame('00:00:00', $dtr->schedule_start);
+        $this->assertSame('00:00:00', $dtr->schedule_end);
+        $this->assertSame(0, (int) $dtr->late);
+        $this->assertSame(0, (int) $dtr->undertime);
+        $this->assertSame(240, (int) $dtr->overtime);
+        $this->assertSame('Pending', $dtr->overtime_status);
+        $this->assertTrue((bool) $dtr->is_holiday);
+
+        $payPending = app(PayrollCalculator::class)->row($this->employee->fresh(), $this->period);
+        $this->assertEquals(0, $payPending['late']);
+        $this->assertEquals(0, $payPending['undertime_amount']);
+        $this->assertEquals(0, $payPending['halfday']);
+        $this->assertEquals(0, $payPending['overtime_amount']);
+        $this->assertEquals(0, $payPending['regular_holiday']);
+        $this->assertEquals(10400, $payPending['gross_pay']);
+
+        // Once approved (240 mins = 4h at 100/hr): 400 OT + 640 Regular Holiday OT (1.60x) = 1040 total (260%)
+        app(OvertimeApprovalService::class)->approve($dtr, 240, null);
+        $payApproved = app(PayrollCalculator::class)->row($this->employee->fresh(), $this->period);
+        $this->assertEquals(400, $payApproved['overtime_amount']);
+        $this->assertEquals(640, $payApproved['regular_holiday']);
+        $this->assertEquals(0, $payApproved['late']);
+        $this->assertEquals(0, $payApproved['undertime_amount']);
+        $this->assertEquals(0, $payApproved['halfday']);
+        $this->assertEquals(11440, $payApproved['gross_pay']);
     }
 
     private function absence(string $part, string $date = '2026-10-12'): array
