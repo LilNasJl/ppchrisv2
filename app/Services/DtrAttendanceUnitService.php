@@ -158,6 +158,18 @@ class DtrAttendanceUnitService
         }
 
         if (filled($record->date_in) && filled($record->time_in) && filled($record->date_out) && filled($record->time_out)) {
+            $normalizedStored = app(DtrDayPartService::class)->normalize($record->day_part);
+
+            if ($normalizedStored === DtrDayPartService::WHOLE_DAY && $record->credited_work_hrs !== null) {
+                $actualIn = Carbon::parse("{$record->date_in} {$record->time_in}");
+                $actualOut = Carbon::parse("{$record->date_out} {$record->time_out}");
+                $rawSpanMinutes = $actualOut->greaterThan($actualIn) ? (int) $actualIn->diffInMinutes($actualOut) : 0;
+
+                if ((int) $record->credited_work_hrs > $rawSpanMinutes + 60) {
+                    return DtrDayPartService::WHOLE_DAY;
+                }
+            }
+
             return app(DtrDayPartService::class)->classifyRegularPunch(
                 dateIn: (string) $record->date_in,
                 timeIn: (string) $record->time_in,

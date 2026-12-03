@@ -279,13 +279,13 @@ class DtrSynchronizationService
             }
             if ($off->leave_id && $off->date_in) {
                 $normDate = $this->normalizeDate($off->date_in);
-                $key = $off->leave_id . '_' . $normDate . '_' . ($off->day_part ?: DtrDayPartService::WHOLE_DAY);
+                $key = $off->leave_id.'_'.$normDate.'_'.($off->day_part ?: DtrDayPartService::WHOLE_DAY);
                 $byLeave[$key] = true;
             }
             if ($off->fingerprint_id && $off->date_in) {
                 $normDate = $this->normalizeDate($off->date_in);
                 $sourceKey = $off->entry_source === AutomaticAbsenceService::SOURCE ? 'abs' : 'norm';
-                $timeKey = $off->fingerprint_id . '_' . $normDate . '_' . ($off->time_in ?: 'NULL') . '_' . $sourceKey;
+                $timeKey = $off->fingerprint_id.'_'.$normDate.'_'.($off->time_in ?: 'NULL').'_'.$sourceKey;
                 $byFingerprintDateTime[$timeKey] = true;
             }
         }
@@ -302,7 +302,7 @@ class DtrSynchronizationService
                 $matched = true;
             } elseif ($visible->leave_id && $visible->date_in) {
                 $normDate = $this->normalizeDate($visible->date_in);
-                $key = $visible->leave_id . '_' . $normDate . '_' . ($visible->day_part ?: DtrDayPartService::WHOLE_DAY);
+                $key = $visible->leave_id.'_'.$normDate.'_'.($visible->day_part ?: DtrDayPartService::WHOLE_DAY);
                 if (isset($byLeave[$key])) {
                     $matched = true;
                 }
@@ -311,7 +311,7 @@ class DtrSynchronizationService
                 $normDate = $this->normalizeDate($visible->date_in);
                 if ($fId && $normDate) {
                     $sourceKey = $visible->entry_source === AutomaticAbsenceService::SOURCE ? 'abs' : 'norm';
-                    $timeKey = $fId . '_' . $normDate . '_' . ($visible->time_in ?: 'NULL') . '_' . $sourceKey;
+                    $timeKey = $fId.'_'.$normDate.'_'.($visible->time_in ?: 'NULL').'_'.$sourceKey;
                     if (isset($byFingerprintDateTime[$timeKey])) {
                         $matched = true;
                     }
@@ -939,6 +939,31 @@ class DtrSynchronizationService
 
         if ($payload !== []) {
             $visible->forceFill($payload)->saveQuietly();
+        }
+    }
+
+    /**
+     * Propagate recalculated aggregation metrics from official Dtr rows to existing EmployeeVisibleDtr counterparts.
+     *
+     * @param  iterable<int, Dtr>  $officialRecords
+     */
+    public function syncAggregatedOfficialGroupToVisible(iterable $officialRecords): void
+    {
+        if (! Schema::hasTable('employee_visible_dtrs')) {
+            return;
+        }
+
+        foreach ($officialRecords as $official) {
+            if (! ($official instanceof Dtr) || ($official instanceof EmployeeVisibleDtr)) {
+                continue;
+            }
+
+            $employee = $this->resolveEmployeeForOfficial($official);
+            $visible = $this->findCounterpartVisible($official, $employee);
+
+            if ($visible) {
+                $this->syncAggregatedMetricsToVisible($official, $visible);
+            }
         }
     }
 

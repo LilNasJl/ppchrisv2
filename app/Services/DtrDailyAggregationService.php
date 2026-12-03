@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
+use App\Models\Branch;
 use App\Models\Dtr;
 use App\Models\PayrollCalculationSetting;
 use App\Models\PayrollPeriod;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 
 class DtrDailyAggregationService
 {
@@ -49,23 +51,13 @@ class DtrDailyAggregationService
         }
 
         $date = Carbon::parse($completed->first()->date_in)->toDateString();
-        $scheduleStarts = $completed
-            ->map(fn (Dtr $record): ?int => $this->timeToSeconds($record->schedule_start))
-            ->filter(fn (?int $seconds): bool => $seconds !== null);
-        $scheduleEnds = $completed
-            ->map(fn (Dtr $record): ?int => $this->timeToSeconds($record->schedule_end))
-            ->filter(fn (?int $seconds): bool => $seconds !== null);
+        $bounds = $this->resolveRegularScheduleBounds($completed);
 
-        if ($scheduleStarts->isEmpty() || $scheduleEnds->isEmpty()) {
+        if ($bounds === null) {
             return null;
         }
 
-        $scheduleStart = (int) $scheduleStarts->min();
-        $scheduleEnd = (int) $scheduleEnds->max();
-
-        if ($scheduleEnd <= $scheduleStart) {
-            return null;
-        }
+        [$scheduleStart, $scheduleEnd] = $bounds;
 
         $intervals = $completed
             ->map(function (Dtr $record): ?array {
@@ -84,6 +76,67 @@ class DtrDailyAggregationService
         }
 
         $isSaturday = Carbon::parse($date)->isSaturday();
+        $partition = $this->partitionRegularRecords($completed, $date, $scheduleStart, $scheduleEnd, $isSaturday);
+
+        if (! $isSaturday && ! $partition['has_whole_day']) {
+            $morningAgg = $partition['morning']->isNotEmpty()
+                ? $this->calculateHalfDayWindow(
+                    $partition['morning'],
+                    DtrDayPartService::MORNING,
+                    $date,
+                    $scheduleStart,
+                    min($scheduleEnd, 12 * 3600),
+                )
+                : null;
+
+            $afternoonAgg = $partition['afternoon']->isNotEmpty()
+                ? $this->calculateHalfDayWindow(
+                    $partition['afternoon'],
+                    DtrDayPartService::AFTERNOON,
+                    $date,
+                    max($scheduleStart, 13 * 3600),
+                    $scheduleEnd,
+                )
+                : null;
+
+            if ($morningAgg && ! $afternoonAgg) {
+                return $morningAgg;
+            }
+
+            if ($afternoonAgg && ! $morningAgg) {
+                return $afternoonAgg;
+            }
+
+            if ($morningAgg && $afternoonAgg) {
+                $earlyClockIn = (int) $morningAgg['early_clock_in'];
+                $overtime = (int) $afternoonAgg['overtime'];
+                $representative = $completed
+                    ->sortBy(fn (Dtr $record): string => sprintf('%s %s', $record->date_out, $record->time_out))
+                    ->last();
+
+                return [
+                    'date' => $date,
+                    'day_part' => DtrDayPartService::WHOLE_DAY,
+                    'day_count' => 1.0,
+                    'schedule_start' => $this->secondsToTime($scheduleStart),
+                    'schedule_end' => $this->secondsToTime($scheduleEnd),
+                    'first_time_in' => $morningAgg['first_time_in'],
+                    'last_time_out' => $afternoonAgg['last_time_out'],
+                    'required_minutes' => (int) $morningAgg['required_minutes'] + (int) $afternoonAgg['required_minutes'],
+                    'worked_minutes' => (int) $morningAgg['worked_minutes'] + (int) $afternoonAgg['worked_minutes'],
+                    'credited_work_minutes' => (int) $morningAgg['credited_work_minutes'] + (int) $afternoonAgg['credited_work_minutes'],
+                    'late' => (int) $morningAgg['late'] + (int) $afternoonAgg['late'],
+                    'undertime' => (int) $morningAgg['undertime'] + (int) $afternoonAgg['undertime'],
+                    'early_clock_in' => $earlyClockIn,
+                    'overtime' => $overtime,
+                    'overtime_status' => ($overtime >= OvertimeApprovalService::MINIMUM_MINUTES || $earlyClockIn >= OvertimeApprovalService::MINIMUM_MINUTES) ? 'Pending' : 'n/a',
+                    'representative' => $representative,
+                    'completed_records' => $completed,
+                    'half_day_aggregates' => [$morningAgg, $afternoonAgg],
+                ];
+            }
+        }
+
         $morningSeconds = $this->mergedWindowSeconds(
             $intervals,
             $scheduleStart,
@@ -332,6 +385,10 @@ class DtrDailyAggregationService
                 $settings->divisor('work_hours_per_day'),
                 (int) round($settings->value('late_grace_minutes')),
             );
+
+            if ($records->isNotEmpty() && Schema::hasTable('employee_visible_dtrs')) {
+                app(DtrSynchronizationService::class)->syncAggregatedOfficialGroupToVisible($records);
+            }
         } finally {
             $this->recalculating = false;
         }
@@ -366,7 +423,14 @@ class DtrDailyAggregationService
             });
 
         } else {
-            $this->applyAggregate($aggregate);
+            if (! empty($aggregate['half_day_aggregates']) && is_array($aggregate['half_day_aggregates'])) {
+                foreach ($aggregate['half_day_aggregates'] as $halfDayAggregate) {
+                    $this->applyAggregate($halfDayAggregate);
+                }
+            } else {
+                $this->applyAggregate($aggregate);
+            }
+
             $forgotten->each(function (Dtr $record): void {
                 $record->forceFill([
                     'late' => 0,
@@ -453,15 +517,10 @@ class DtrDailyAggregationService
             ])->saveQuietly();
         });
 
-        $representativeDayPart = $completed->count() > 1
-            && in_array($representative->day_part, [DtrDayPartService::MORNING, DtrDayPartService::AFTERNOON], true)
-                ? $representative->day_part
-                : $aggregate['day_part'];
-
         $representative->forceFill([
             'schedule_start' => $aggregate['schedule_start'],
             'schedule_end' => $aggregate['schedule_end'],
-            'day_part' => $representativeDayPart,
+            'day_part' => $aggregate['day_part'],
             'late' => $aggregate['late'],
             'undertime' => $aggregate['undertime'],
             'early_clock_in' => $aggregate['early_clock_in'],
@@ -479,6 +538,193 @@ class DtrDailyAggregationService
             'is_absent' => false,
             'absence_minutes' => 0,
         ])->saveQuietly();
+    }
+
+    /**
+     * Resolve full-day regular schedule bounds [startSeconds, endSeconds] from completed records and branch metadata.
+     *
+     * @param  Collection<int, Dtr>  $completed
+     * @return array{0:int, 1:int}|null
+     */
+    protected function resolveRegularScheduleBounds(Collection $completed): ?array
+    {
+        $scheduleStarts = $completed
+            ->map(fn (Dtr $record): ?int => $this->timeToSeconds($record->schedule_start))
+            ->filter(fn (?int $seconds): bool => $seconds !== null);
+        $scheduleEnds = $completed
+            ->map(fn (Dtr $record): ?int => $this->timeToSeconds($record->schedule_end))
+            ->filter(fn (?int $seconds): bool => $seconds !== null);
+
+        if ($scheduleStarts->isEmpty() || $scheduleEnds->isEmpty()) {
+            return null;
+        }
+
+        $scheduleStart = (int) $scheduleStarts->min();
+        $scheduleEnd = (int) $scheduleEnds->max();
+
+        $first = $completed->first();
+        $date = Carbon::parse($first->date_in);
+
+        if (! $date->isSaturday() && ($scheduleEnd <= 12 * 3600 || $scheduleStart >= 13 * 3600)) {
+            $branchStart = null;
+            $branchEnd = null;
+
+            if ($first->relationLoaded('branch') && $first->branch) {
+                $branchStart = $this->timeToSeconds($first->branch->reg_sched_start);
+                $branchEnd = $this->timeToSeconds($first->branch->reg_sched_end);
+            } elseif (filled($first->branch_id) && Schema::hasTable('branches')) {
+                $branch = Branch::query()->find($first->branch_id);
+                if ($branch) {
+                    $branchStart = $this->timeToSeconds($branch->reg_sched_start);
+                    $branchEnd = $this->timeToSeconds($branch->reg_sched_end);
+                }
+            }
+
+            if ($scheduleEnd <= 12 * 3600) {
+                $scheduleEnd = ($branchEnd !== null && $branchEnd > 13 * 3600) ? $branchEnd : 17 * 3600;
+            }
+
+            if ($scheduleStart >= 13 * 3600) {
+                $scheduleStart = ($branchStart !== null && $branchStart < 12 * 3600) ? $branchStart : 8 * 3600;
+            }
+        }
+
+        return $scheduleEnd > $scheduleStart ? [$scheduleStart, $scheduleEnd] : null;
+    }
+
+    /**
+     * Partition completed regular records into morning, afternoon, or cross-noon (whole_day) buckets.
+     *
+     * @param  Collection<int, Dtr>  $completed
+     * @return array{morning: Collection<int, Dtr>, afternoon: Collection<int, Dtr>, has_whole_day: bool}
+     */
+    protected function partitionRegularRecords(
+        Collection $completed,
+        string $date,
+        int $scheduleStart,
+        int $scheduleEnd,
+        bool $isSaturday,
+    ): array {
+        if ($isSaturday) {
+            return [
+                'morning' => collect(),
+                'afternoon' => collect(),
+                'has_whole_day' => true,
+            ];
+        }
+
+        $fullStartStr = $this->secondsToTime($scheduleStart);
+        $fullEndStr = $this->secondsToTime($scheduleEnd);
+        $morning = collect();
+        $afternoon = collect();
+        $hasWholeDay = false;
+
+        foreach ($completed as $record) {
+            $part = $this->dayPartService->classifyRegularPunch(
+                dateIn: $date,
+                timeIn: (string) $record->time_in,
+                dateOut: Carbon::parse($record->date_out)->toDateString(),
+                timeOut: (string) $record->time_out,
+                scheduleStart: $fullStartStr,
+                scheduleEnd: $fullEndStr,
+                scheduleType: (string) $record->schedule_type,
+            );
+
+            if ($part === DtrDayPartService::MORNING) {
+                $morning->push($record);
+            } elseif ($part === DtrDayPartService::AFTERNOON) {
+                $afternoon->push($record);
+            } elseif ($part === DtrDayPartService::WHOLE_DAY) {
+                $hasWholeDay = true;
+            }
+        }
+
+        return [
+            'morning' => $morning,
+            'afternoon' => $afternoon,
+            'has_whole_day' => $hasWholeDay || ($morning->isEmpty() && $afternoon->isEmpty()),
+        ];
+    }
+
+    /**
+     * Calculate aggregated attendance metrics for a single half-day window (Morning 08:00-12:00 or Afternoon 13:00-end).
+     *
+     * @param  Collection<int, Dtr>  $partRecords
+     * @return array<string, mixed>|null
+     */
+    protected function calculateHalfDayWindow(
+        Collection $partRecords,
+        string $dayPart,
+        string $date,
+        int $windowStart,
+        int $windowEnd,
+    ): ?array {
+        if ($partRecords->isEmpty() || $windowEnd <= $windowStart) {
+            return null;
+        }
+
+        $intervals = $partRecords
+            ->map(function (Dtr $record): ?array {
+                $start = $this->timeToSeconds($record->time_in);
+                $end = $this->timeToSeconds($record->time_out);
+
+                return $start !== null && $end !== null && $end > $start
+                    ? [$start, $end]
+                    : null;
+            })
+            ->filter()
+            ->values();
+
+        if ($intervals->isEmpty()) {
+            return null;
+        }
+
+        $capacitySeconds = $windowEnd - $windowStart;
+        $requiredMinutes = (int) floor($capacitySeconds / 60);
+        $workedSeconds = $this->mergedWindowSeconds($intervals, $windowStart, $windowEnd);
+        $workedMinutes = (int) floor($workedSeconds / 60);
+        $unworkedSeconds = max(0, $capacitySeconds - $workedSeconds);
+        $earliest = (int) $intervals->min(fn (array $interval): int => $interval[0]);
+        $latest = (int) $intervals->max(fn (array $interval): int => $interval[1]);
+
+        $lateSeconds = $earliest > $windowStart
+            ? max(0, min($earliest, $windowEnd) - $windowStart)
+            : 0;
+        $late = (int) floor($lateSeconds / 60);
+        $undertimeSeconds = max(0, $unworkedSeconds - $lateSeconds);
+        $undertime = (int) floor($undertimeSeconds / 60);
+        $creditedWorkMinutes = max(0, $requiredMinutes - $late - $undertime);
+
+        $earlyClockIn = $dayPart === DtrDayPartService::AFTERNOON
+            ? 0
+            : (int) floor(max(0, $windowStart - $earliest) / 60);
+        $overtime = $dayPart === DtrDayPartService::MORNING
+            ? 0
+            : (int) floor(max(0, $latest - $windowEnd) / 60);
+
+        $representative = $partRecords
+            ->sortBy(fn (Dtr $record): string => sprintf('%s %s', $record->date_out, $record->time_out))
+            ->last();
+
+        return [
+            'date' => $date,
+            'day_part' => $dayPart,
+            'day_count' => 0.5,
+            'schedule_start' => $this->secondsToTime($windowStart),
+            'schedule_end' => $this->secondsToTime($windowEnd),
+            'first_time_in' => $this->secondsToTime($earliest),
+            'last_time_out' => $this->secondsToTime($latest),
+            'required_minutes' => $requiredMinutes,
+            'worked_minutes' => $workedMinutes,
+            'credited_work_minutes' => $creditedWorkMinutes,
+            'late' => $late,
+            'undertime' => $undertime,
+            'early_clock_in' => $earlyClockIn,
+            'overtime' => $overtime,
+            'overtime_status' => ($overtime >= OvertimeApprovalService::MINIMUM_MINUTES || $earlyClockIn >= OvertimeApprovalService::MINIMUM_MINUTES) ? 'Pending' : 'n/a',
+            'representative' => $representative,
+            'completed_records' => $partRecords,
+        ];
     }
 
     /**

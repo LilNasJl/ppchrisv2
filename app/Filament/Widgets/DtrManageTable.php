@@ -234,7 +234,11 @@ class DtrManageTable extends BaseWidget
 
                 TextColumn::make('late')
                     ->label('LATE')
-                    ->getStateUsing(fn (ModelsDtr $record): int => app(DtrDayPartService::class)->effectiveLate($record))
+                    ->getStateUsing(function (ModelsDtr $record): int {
+                        $service = app(DtrDayPartService::class);
+
+                        return $service->effectiveLate($record, null, $service->isDailyRateEmployee($this->getEmployee()));
+                    })
                     ->formatStateUsing(fn ($state): string => (int) $state > 0 ? ((int) $state).'m' : '-')
                     ->badge(fn ($state): bool => (int) $state > 0)
                     ->color(fn ($state): string => (int) $state > 0 ? 'danger' : 'gray')
@@ -242,7 +246,11 @@ class DtrManageTable extends BaseWidget
 
                 TextColumn::make('undertime')
                     ->label('UNDERTIME')
-                    ->getStateUsing(fn (ModelsDtr $record): int => app(DtrDayPartService::class)->effectiveUndertime($record))
+                    ->getStateUsing(function (ModelsDtr $record): int {
+                        $service = app(DtrDayPartService::class);
+
+                        return $service->effectiveUndertime($record, null, $service->isDailyRateEmployee($this->getEmployee()));
+                    })
                     ->formatStateUsing(fn ($state): string => (int) $state > 0 ? ((int) $state).'m' : '-')
                     ->badge(fn ($state): bool => (int) $state > 0)
                     ->color(fn ($state): string => (int) $state > 0 ? 'warning' : 'gray')
@@ -1110,14 +1118,17 @@ class DtrManageTable extends BaseWidget
                 || $record->schedule_type === 'Leave')
             ->sum(fn (ModelsDtr $record): float => $this->leaveDayCountForOverview($record));
 
+        $dayPartService = app(DtrDayPartService::class);
+        $isDaily = $dayPartService->isDailyRateEmployee($this->getEmployee());
+
         return [
             'employee' => $this->getEmployee()?->full_name ?? 'No employee selected',
             'period' => $this->getSelectedPayrollPeriod()?->title ?? 'No payroll period selected',
             'total_days_work' => $workDayUnits + $leaveDayCount,
             'absent_days' => $absence['weekday_days'],
             'saturday_absent_hours' => $absence['saturday_hours'],
-            'late' => (int) $finalizedRecords->sum(fn (ModelsDtr $record): int => app(DtrDayPartService::class)->effectiveLate($record, $finalizedRecords)),
-            'undertime' => (int) $finalizedRecords->sum(fn (ModelsDtr $record): int => app(DtrDayPartService::class)->effectiveUndertime($record, $finalizedRecords)),
+            'late' => (int) $finalizedRecords->sum(fn (ModelsDtr $record): int => $dayPartService->effectiveLate($record, $finalizedRecords, $isDaily)),
+            'undertime' => (int) $finalizedRecords->sum(fn (ModelsDtr $record): int => $dayPartService->effectiveUndertime($record, $finalizedRecords, $isDaily)),
             'credited_overtime' => (int) $finalizedRecords->sum(fn (ModelsDtr $record): int => (int) ($record->credited_overtime ?? 0)),
             'credited_work_hrs' => (int) $finalizedRecords->sum(fn (ModelsDtr $record): int => (int) ($record->credited_work_hrs ?? 0)),
         ];

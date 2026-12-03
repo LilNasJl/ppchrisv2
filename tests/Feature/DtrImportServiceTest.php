@@ -1050,6 +1050,107 @@ class DtrImportServiceTest extends TestCase
         $this->assertTrue((bool) $reincludedRecord->is_holiday);
     }
 
+    public function test_sequential_morning_then_afternoon_biometric_import_transitions_undertime_and_preserves_both_half_days(): void
+    {
+        [$branch, $period] = $this->importContext();
+
+        $employee = Employee::query()->create([
+            'uid' => 52,
+            'fingerprint_id' => 426731,
+            'branch_id' => $branch->id,
+            'firstname' => 'Marial Meshel',
+            'lastname' => 'Cabitay',
+            'schedule_type' => 'regular',
+            'rate_type' => 'monthly',
+            'monthly_rate' => 18500.00,
+        ]);
+
+        $importService = app(DtrImportService::class);
+        $dayPartService = app(DtrDayPartService::class);
+        $attendanceUnits = app(DtrAttendanceUnitService::class);
+
+        // Step 1: Import Morning-only punch (07:54:37 - 12:14:07 on Wed 2026-07-22)
+        $morningImport = $importService->importRows([
+            $this->row($branch, $period, [
+                'Batch ID' => 'DEC2-AM',
+                'Fingerprint ID' => '426731',
+                'Name' => 'Cabitay, Marial. Meshel',
+                'Date In' => '2026-07-22',
+                'Time In' => '07:54:37',
+                'Date Out' => '2026-07-22',
+                'Time Out' => '12:14:07',
+                'Schedule Type' => 'Regular',
+                'Schedule Start' => '08:00:00',
+                'Schedule End' => '12:00:00',
+            ]),
+        ], 'Meshel Morning Batch');
+
+        $this->assertSame(1, $morningImport['successful']);
+
+        $amOfficial = Dtr::query()->where('fingerprint_id', '426731')->whereDate('date_in', '2026-07-22')->firstOrFail();
+        $this->assertSame('morning', $amOfficial->day_part);
+        $this->assertSame('08:00:00', $amOfficial->schedule_start);
+        $this->assertSame('12:00:00', $amOfficial->schedule_end);
+        $this->assertSame(240, (int) $amOfficial->credited_work_hrs);
+        $this->assertSame(0.5, $attendanceUnits->recordAttendanceUnits($amOfficial));
+        // Before Afternoon arrives, Monthly-rate Morning-only carries 240m unworked-afternoon undertime
+        $this->assertSame(0, $dayPartService->effectiveLate($amOfficial));
+        $this->assertSame(240, $dayPartService->effectiveUndertime($amOfficial));
+
+        // Step 2: Import Afternoon punch (14:05:05 - 18:36:18 on Wed 2026-07-22)
+        $afternoonImport = $importService->importRows([
+            $this->row($branch, $period, [
+                'Batch ID' => 'DEC2-PM',
+                'Fingerprint ID' => '426731',
+                'Name' => 'Cabitay, Marial. Meshel',
+                'Date In' => '2026-07-22',
+                'Time In' => '14:05:05',
+                'Date Out' => '2026-07-22',
+                'Time Out' => '18:36:18',
+                'Schedule Type' => 'Regular',
+                'Schedule Start' => '13:00:00',
+                'Schedule End' => '18:00:00',
+            ]),
+        ], 'Meshel Afternoon Batch');
+
+        $this->assertSame(1, $afternoonImport['successful']);
+
+        $dayRecords = Dtr::query()
+            ->where('fingerprint_id', '426731')
+            ->whereDate('date_in', '2026-07-22')
+            ->orderBy('time_in')
+            ->get();
+
+        $this->assertCount(2, $dayRecords);
+        [$morningRow, $afternoonRow] = [$dayRecords[0], $dayRecords[1]];
+
+        // Morning row retains its 0.5d, 240m credited work, and drops the temporary 240m undertime to 0m!
+        $this->assertSame('morning', $morningRow->day_part);
+        $this->assertSame('08:00:00', $morningRow->schedule_start);
+        $this->assertSame('12:00:00', $morningRow->schedule_end);
+        $this->assertSame(0, (int) $morningRow->late);
+        $this->assertSame(0, (int) $morningRow->undertime);
+        $this->assertSame(240, (int) $morningRow->credited_work_hrs);
+        $this->assertSame(0.5, $attendanceUnits->recordAttendanceUnits($morningRow));
+        $this->assertSame(0, $dayPartService->effectiveLate($morningRow, $dayRecords));
+        $this->assertSame(0, $dayPartService->effectiveUndertime($morningRow, $dayRecords));
+
+        // Afternoon row retains its 0.5d, 13:00-18:00 schedule, 65m late, 0m undertime, 235m credited work!
+        $this->assertSame('afternoon', $afternoonRow->day_part);
+        $this->assertSame('13:00:00', $afternoonRow->schedule_start);
+        $this->assertSame('18:00:00', $afternoonRow->schedule_end);
+        $this->assertSame(65, (int) $afternoonRow->late);
+        $this->assertSame(0, (int) $afternoonRow->undertime);
+        $this->assertSame(36, (int) $afternoonRow->overtime);
+        $this->assertSame(235, (int) $afternoonRow->credited_work_hrs);
+        $this->assertSame(0.5, $attendanceUnits->recordAttendanceUnits($afternoonRow));
+        $this->assertSame(65, $dayPartService->effectiveLate($afternoonRow, $dayRecords));
+        $this->assertSame(0, $dayPartService->effectiveUndertime($afternoonRow, $dayRecords));
+
+        // Combined day totals: 1.0 day, 475m credited work, 65m late, 0m undertime
+        $this->assertSame(1.0, $attendanceUnits->attendanceDays($dayRecords));
+    }
+
     /**
      * @return array{0: Branch, 1: PayrollPeriod}
      */

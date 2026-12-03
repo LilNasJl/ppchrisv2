@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\Dtr as DtrModel;
 use App\Models\Employee;
 use App\Models\PayrollPeriod;
+use App\Services\AutomaticAbsenceService;
 use App\Services\DtrAttendanceUnitService;
 use App\Services\DtrDayPartService;
 use App\Services\OvertimeApprovalService;
@@ -44,7 +45,7 @@ class DtrManage extends Page
         $this->search = request()->query('search');
 
         if ($this->periodId) {
-            app(\App\Services\AutomaticAbsenceService::class)->reconcileForScope(
+            app(AutomaticAbsenceService::class)->reconcileForScope(
                 $this->periodId,
                 $this->branchId,
                 $this->employeeId,
@@ -220,6 +221,9 @@ class DtrManage extends Page
         $pendingOtCount = $records->filter(fn (DtrModel $r): bool => $r->overtime_status === 'Pending'
             && (((int) $r->overtime >= OvertimeApprovalService::MINIMUM_MINUTES) || ((int) $r->early_clock_in >= OvertimeApprovalService::MINIMUM_MINUTES)))->count();
 
+        $dayPartService = app(DtrDayPartService::class);
+        $isDaily = $dayPartService->isDailyRateEmployee($employee);
+
         return [
             'total_entries' => $records->count(),
             'total_days_work' => (float) ($workDayUnits + $leaveDayCount),
@@ -230,8 +234,8 @@ class DtrManage extends Page
             'credited_work_hrs' => (int) $finalizedRecords->sum('credited_work_hrs'),
             'credited_overtime' => (int) $finalizedRecords->sum('credited_overtime'),
             'pending_ot_count' => $pendingOtCount,
-            'late' => (int) $finalizedRecords->sum(fn (DtrModel $r): int => app(DtrDayPartService::class)->effectiveLate($r, $finalizedRecords)),
-            'undertime' => (int) $finalizedRecords->sum(fn (DtrModel $r): int => app(DtrDayPartService::class)->effectiveUndertime($r, $finalizedRecords)),
+            'late' => (int) $finalizedRecords->sum(fn (DtrModel $r): int => $dayPartService->effectiveLate($r, $finalizedRecords, $isDaily)),
+            'undertime' => (int) $finalizedRecords->sum(fn (DtrModel $r): int => $dayPartService->effectiveUndertime($r, $finalizedRecords, $isDaily)),
         ];
     }
 

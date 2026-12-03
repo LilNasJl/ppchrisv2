@@ -8,6 +8,7 @@ use App\Models\DtrChangeRequest;
 use App\Models\Employee;
 use App\Models\EmployeeVisibleDtr;
 use App\Models\PayrollPeriod;
+use App\Services\AutomaticAbsenceService;
 use App\Services\DtrAttendanceUnitService;
 use App\Services\DtrChangeRequestService;
 use App\Services\DtrDayPartService;
@@ -19,8 +20,8 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\ViewField;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -58,6 +59,7 @@ class Dtr extends Page implements HasForms, HasTable
     protected static ?int $navigationSort = 2;
 
     public ?string $period_id = null;
+
     public ?string $periodId = null;
 
     public static function canAccess(): bool
@@ -111,7 +113,7 @@ class Dtr extends Page implements HasForms, HasTable
         $periodId = (int) ($this->period_id ?: 0);
 
         if ($employee && $periodId > 0) {
-            app(\App\Services\AutomaticAbsenceService::class)->reconcileForScope(
+            app(AutomaticAbsenceService::class)->reconcileForScope(
                 $periodId,
                 $employee->branch_id ? (int) $employee->branch_id : null,
                 (int) $employee->id,
@@ -389,6 +391,11 @@ class Dtr extends Page implements HasForms, HasTable
 
                 TextColumn::make('late')
                     ->label('Late')
+                    ->getStateUsing(function (DtrModel $record): int {
+                        $service = app(DtrDayPartService::class);
+
+                        return $service->effectiveLate($record, null, $service->isDailyRateEmployee($this->employee));
+                    })
                     ->formatStateUsing(fn ($state): string => (int) $state > 0 ? ((int) $state).'m' : '-')
                     ->badge(fn ($state): bool => (int) $state > 0)
                     ->color(fn ($state): ?string => (int) $state > 0 ? 'danger' : null)
@@ -396,6 +403,11 @@ class Dtr extends Page implements HasForms, HasTable
 
                 TextColumn::make('undertime')
                     ->label('Undertime')
+                    ->getStateUsing(function (DtrModel $record): int {
+                        $service = app(DtrDayPartService::class);
+
+                        return $service->effectiveUndertime($record, null, $service->isDailyRateEmployee($this->employee));
+                    })
                     ->formatStateUsing(fn ($state): string => (int) $state > 0 ? ((int) $state).'m' : '-')
                     ->badge(fn ($state): bool => (int) $state > 0)
                     ->color(fn ($state): ?string => (int) $state > 0 ? 'warning' : null)
@@ -437,7 +449,10 @@ class Dtr extends Page implements HasForms, HasTable
                             return null;
                         }
 
-                        return ((int) $record->late > 0 || (int) $record->undertime > 0)
+                        $service = app(DtrDayPartService::class);
+                        $isDaily = $service->isDailyRateEmployee($this->employee);
+
+                        return ($service->effectiveLate($record, null, $isDaily) > 0 || $service->effectiveUndertime($record, null, $isDaily) > 0)
                             ? 'warning'
                             : 'success';
                     })
@@ -632,6 +647,7 @@ class Dtr extends Page implements HasForms, HasTable
                                 ->options(fn (DtrModel $record): array => app(DtrChangeRequestService::class)->availableScheduleOptionsForBranch($this->employee?->branch, withTimes: true))
                                 ->default(function (DtrModel $record): ?string {
                                     $options = app(DtrChangeRequestService::class)->availableScheduleOptionsForBranch($this->employee?->branch, withTimes: false);
+
                                     return array_key_exists((string) $record->schedule_type, $options) ? $record->schedule_type : array_key_first($options);
                                 })
                                 ->visible(fn ($get): bool => $get('request_type') === DtrChangeRequest::TYPE_FORGOT_TO_PUNCH)
@@ -789,6 +805,9 @@ class Dtr extends Page implements HasForms, HasTable
         $finalizedRecords = $records
             ->reject(fn (DtrModel $record): bool => $record->requiresAttendanceApproval())
             ->values();
+        $dayPartService = app(DtrDayPartService::class);
+        $isDaily = $dayPartService->isDailyRateEmployee($this->employee);
+
         $overview = [
             'total_entries' => $finalizedRecords->count(),
             'present_entries' => 0,
@@ -799,8 +818,8 @@ class Dtr extends Page implements HasForms, HasTable
             'absent_entries' => $finalizedRecords->filter(
                 fn (DtrModel $record): bool => (bool) $record->is_absent,
             )->count(),
-            'total_late' => (int) $finalizedRecords->sum('late'),
-            'total_undertime' => (int) $finalizedRecords->sum('undertime'),
+            'total_late' => (int) $finalizedRecords->sum(fn (DtrModel $record): int => $dayPartService->effectiveLate($record, $finalizedRecords, $isDaily)),
+            'total_undertime' => (int) $finalizedRecords->sum(fn (DtrModel $record): int => $dayPartService->effectiveUndertime($record, $finalizedRecords, $isDaily)),
             'total_credited_overtime' => (int) $finalizedRecords->sum('credited_overtime'),
             'total_credited_work' => (int) $finalizedRecords->sum('credited_work_hrs'),
         ];

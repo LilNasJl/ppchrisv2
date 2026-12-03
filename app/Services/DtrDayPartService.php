@@ -3,9 +3,12 @@
 namespace App\Services;
 
 use App\Models\Dtr;
+use App\Models\Employee;
+use App\Models\EmployeeVisibleDtr;
 use App\Models\Leave;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class DtrDayPartService
@@ -317,7 +320,7 @@ class DtrDayPartService
                 'leave_type' => $type,
                 'day_part' => $part,
                 'is_direct_leave' => true,
-                'label' => ($isApproved ? 'Approved: ' : ($status . ': ')) . $type . $partLabel,
+                'label' => ($isApproved ? 'Approved: ' : ($status.': ')).$type.$partLabel,
             ];
         }
 
@@ -354,7 +357,7 @@ class DtrDayPartService
                     'leave_type' => $type,
                     'day_part' => $missingPart,
                     'is_direct_leave' => false,
-                    'label' => 'Approved: ' . $type . ' (' . ucfirst($missingPart) . ')',
+                    'label' => 'Approved: '.$type.' ('.ucfirst($missingPart).')',
                 ];
             }
         }
@@ -368,7 +371,7 @@ class DtrDayPartService
 
         if ($leave) {
             $isApproved = $leave->status === 'Approved';
-            $partLabel = ' (' . ucfirst($missingPart) . ')';
+            $partLabel = ' ('.ucfirst($missingPart).')';
 
             return [
                 'status' => $leave->status,
@@ -376,7 +379,7 @@ class DtrDayPartService
                 'leave_type' => $leave->leave_type,
                 'day_part' => $missingPart,
                 'is_direct_leave' => false,
-                'label' => ($isApproved ? 'Approved: ' : ($leave->status . ': ')) . $leave->leave_type . $partLabel,
+                'label' => ($isApproved ? 'Approved: ' : ($leave->status.': ')).$leave->leave_type.$partLabel,
             ];
         }
 
@@ -402,6 +405,11 @@ class DtrDayPartService
         return 240;
     }
 
+    public function isDailyRateEmployee(?Employee $employee): bool
+    {
+        return $employee !== null && Str::contains(Str::lower((string) $employee->rate_type), 'daily');
+    }
+
     /**
      * @param  Collection<int, Dtr>|null  $dateRecords
      */
@@ -419,12 +427,13 @@ class DtrDayPartService
         }
 
         $unworked = $this->unworkedHalfDayMinutes($record, self::MORNING);
-        $punchLate = $storedLate >= $unworked ? $storedLate - $unworked : $storedLate;
+        $schedStart = filled($record->schedule_start) ? substr(trim((string) $record->schedule_start), 0, 5) : null;
+        $includesMorningWindow = $schedStart !== null && strcmp($schedStart, '12:00') < 0;
+        $punchLate = ($includesMorningWindow && $storedLate >= $unworked)
+            ? $storedLate - $unworked
+            : $storedLate;
 
-        $leaveInfo = $this->findLeaveForRecord($record, $dateRecords);
-        $isExcused = ($leaveInfo['is_approved'] ?? false) === true;
-
-        if ($isExcused || $forDailyPayroll) {
+        if ($forDailyPayroll || $this->isComplementaryPartCovered($record, self::MORNING, $dateRecords)) {
             return $punchLate;
         }
 
@@ -448,15 +457,131 @@ class DtrDayPartService
         }
 
         $unworked = $this->unworkedHalfDayMinutes($record, self::AFTERNOON);
-        $punchUndertime = $storedUndertime >= $unworked ? $storedUndertime - $unworked : $storedUndertime;
+        $schedEnd = filled($record->schedule_end) ? substr(trim((string) $record->schedule_end), 0, 5) : null;
+        $includesAfternoonWindow = $schedEnd !== null && strcmp($schedEnd, '13:00') > 0;
+        $punchUndertime = ($includesAfternoonWindow && $storedUndertime >= $unworked)
+            ? $storedUndertime - $unworked
+            : $storedUndertime;
 
-        $leaveInfo = $this->findLeaveForRecord($record, $dateRecords);
-        $isExcused = ($leaveInfo['is_approved'] ?? false) === true;
-
-        if ($isExcused || $forDailyPayroll) {
+        if ($forDailyPayroll || $this->isComplementaryPartCovered($record, self::AFTERNOON, $dateRecords)) {
             return $punchUndertime;
         }
 
         return $unworked + $punchUndertime;
+    }
+
+    /**
+     * Determine whether the complementary half-day ($missingPart) is already covered by:
+     * 1. An approved Leave (half-day matching $missingPart or whole-day),
+     * 2. Another worked attendance DTR record on the same date covering $missingPart or whole_day, or
+     * 3. An explicit Absence DTR record already accounting for $missingPart or whole_day.
+     *
+     * @param  Collection<int, Dtr>|null  $dateRecords
+     */
+    public function isComplementaryPartCovered(Dtr $record, string $missingPart, ?Collection $dateRecords = null): bool
+    {
+        $leaveInfo = $this->findLeaveForRecord($record, $dateRecords);
+        if (($leaveInfo['is_approved'] ?? false) === true) {
+            return true;
+        }
+
+        if (blank($record->date_in)) {
+            return false;
+        }
+
+        $siblings = $this->resolveSameDateSiblingRecords($record, $dateRecords);
+        if ($siblings->isEmpty()) {
+            return false;
+        }
+
+        $attendanceUnits = app(DtrAttendanceUnitService::class);
+
+        foreach ($siblings as $sibling) {
+            if (method_exists($sibling, 'requiresAttendanceApproval') && $sibling->requiresAttendanceApproval()) {
+                continue;
+            }
+
+            $schedTypeLower = strtolower(trim((string) $sibling->schedule_type));
+
+            if ((bool) $sibling->is_absent || $schedTypeLower === 'absent') {
+                $absPart = $this->normalize($sibling->day_part);
+                if ($absPart === self::WHOLE_DAY || $absPart === $missingPart) {
+                    return true;
+                }
+
+                continue;
+            }
+
+            if (
+                filled($sibling->leave_id)
+                || $sibling->entry_source === self::SOURCE_LEAVE
+                || in_array($schedTypeLower, ['leave', 'overtime', 'holiday', 'forgot to punch'], true)
+            ) {
+                continue;
+            }
+
+            $siblingPart = $attendanceUnits->dayPartForRecord($sibling);
+            if ($siblingPart === self::WHOLE_DAY || $siblingPart === $missingPart) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  Collection<int, Dtr>|null  $dateRecords
+     * @return Collection<int, Dtr>
+     */
+    protected function resolveSameDateSiblingRecords(Dtr $record, ?Collection $dateRecords = null): Collection
+    {
+        $dateStr = Carbon::parse($record->date_in)->toDateString();
+
+        if ($dateRecords !== null) {
+            return $dateRecords
+                ->filter(fn (Dtr $candidate): bool => filled($candidate->date_in)
+                    && Carbon::parse($candidate->date_in)->toDateString() === $dateStr
+                    && ! $this->isSameRecordInstance($candidate, $record))
+                ->values();
+        }
+
+        if (! $record->exists) {
+            return collect();
+        }
+
+        $table = $record->getTable();
+        if (! Schema::hasTable($table)) {
+            return collect();
+        }
+
+        $query = $record->newQuery()
+            ->whereDate('date_in', $dateStr)
+            ->whereKeyNot($record->getKey());
+
+        if ($record instanceof EmployeeVisibleDtr && filled($record->employee_id)) {
+            $query->where('employee_id', $record->employee_id);
+        } elseif (filled($record->fingerprint_id)) {
+            $query->where('fingerprint_id', (string) $record->fingerprint_id)
+                ->when(filled($record->branch_id), fn ($q) => $q->where('branch_id', $record->branch_id));
+        } elseif (filled($record->employee_id) && Schema::hasColumn($table, 'employee_id')) {
+            $query->where('employee_id', $record->employee_id);
+        } else {
+            return collect();
+        }
+
+        return $query->get();
+    }
+
+    protected function isSameRecordInstance(Dtr $a, Dtr $b): bool
+    {
+        if ($a === $b) {
+            return true;
+        }
+
+        if ($a->exists && $b->exists && $a->getTable() === $b->getTable()) {
+            return (string) $a->getKey() === (string) $b->getKey();
+        }
+
+        return false;
     }
 }

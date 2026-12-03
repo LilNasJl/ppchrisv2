@@ -198,6 +198,110 @@ class DtrDailyAggregationServiceTest extends TestCase
         $this->assertSame('Pending', $overnightPass['overtime_status']);
     }
 
+    public function test_morning_and_afternoon_sessions_keep_separate_half_day_windows_and_count_afternoon_late_correctly(): void
+    {
+        $morning = (new InMemoryDtr)->forceFill([
+            'date_in' => '2026-12-02',
+            'time_in' => '07:54:37',
+            'date_out' => '2026-12-02',
+            'time_out' => '12:14:07',
+            'schedule_type' => 'Regular',
+            'schedule_start' => '08:00:00',
+            'schedule_end' => '12:00:00',
+            'day_part' => 'morning',
+        ]);
+        $afternoon = (new InMemoryDtr)->forceFill([
+            'date_in' => '2026-12-02',
+            'time_in' => '14:05:05',
+            'date_out' => '2026-12-02',
+            'time_out' => '18:36:18',
+            'schedule_type' => 'Regular',
+            'schedule_start' => '13:00:00',
+            'schedule_end' => '18:00:00',
+            'day_part' => 'afternoon',
+        ]);
+
+        $service = new TestableDtrDailyAggregationService(new DtrDayPartService);
+        $summary = $service->calculate(collect([$morning, $afternoon]), 8, 2);
+
+        $this->assertSame('whole_day', $summary['day_part']);
+        $this->assertSame(1.0, $summary['day_count']);
+        $this->assertSame(65, $summary['late']);
+        $this->assertSame(0, $summary['undertime']);
+        $this->assertSame(475, $summary['credited_work_minutes']);
+
+        $service->applyRecords(collect([$morning, $afternoon]), 8, 2);
+
+        $this->assertSame('morning', $morning->day_part);
+        $this->assertSame('08:00:00', $morning->schedule_start);
+        $this->assertSame('12:00:00', $morning->schedule_end);
+        $this->assertSame(0, $morning->late);
+        $this->assertSame(0, $morning->undertime);
+        $this->assertSame(5, $morning->early_clock_in);
+        $this->assertSame(0, $morning->overtime);
+        $this->assertSame(240, $morning->credited_work_hrs);
+        $this->assertSame(245, $morning->work_hrs);
+
+        $this->assertSame('afternoon', $afternoon->day_part);
+        $this->assertSame('13:00:00', $afternoon->schedule_start);
+        $this->assertSame('18:00:00', $afternoon->schedule_end);
+        $this->assertSame(65, $afternoon->late);
+        $this->assertSame(0, $afternoon->undertime);
+        $this->assertSame(0, $afternoon->early_clock_in);
+        $this->assertSame(36, $afternoon->overtime);
+        $this->assertSame(235, $afternoon->credited_work_hrs);
+        $this->assertSame(271, $afternoon->work_hrs);
+
+        // Morning early-out + Afternoon late-in preserves each half-day's own penalty independently
+        $amEarlyOut = (new InMemoryDtr)->forceFill([
+            'date_in' => '2026-12-03',
+            'time_in' => '07:54:00',
+            'date_out' => '2026-12-03',
+            'time_out' => '11:45:00',
+            'schedule_type' => 'Regular',
+            'schedule_start' => '08:00:00',
+            'schedule_end' => '12:00:00',
+            'day_part' => 'morning',
+        ]);
+        $pmLateIn = (new InMemoryDtr)->forceFill([
+            'date_in' => '2026-12-03',
+            'time_in' => '14:05:00',
+            'date_out' => '2026-12-03',
+            'time_out' => '18:36:00',
+            'schedule_type' => 'Regular',
+            'schedule_start' => '13:00:00',
+            'schedule_end' => '18:00:00',
+            'day_part' => 'afternoon',
+        ]);
+
+        $service->applyRecords(collect([$amEarlyOut, $pmLateIn]), 8, 2);
+        $this->assertSame(0, $amEarlyOut->late);
+        $this->assertSame(15, $amEarlyOut->undertime);
+        $this->assertSame(225, $amEarlyOut->credited_work_hrs);
+        $this->assertSame(65, $pmLateIn->late);
+        $this->assertSame(0, $pmLateIn->undertime);
+        $this->assertSame(235, $pmLateIn->credited_work_hrs);
+
+        // Single Afternoon punch starting at 11:34 AM (>= 11:31 AM cutoff) stays afternoon (0.5d)
+        $earlyLunchAfternoon = (new InMemoryDtr)->forceFill([
+            'date_in' => '2026-11-26',
+            'time_in' => '11:34:43',
+            'date_out' => '2026-11-26',
+            'time_out' => '18:05:40',
+            'schedule_type' => 'Regular',
+            'schedule_start' => '08:00:00',
+            'schedule_end' => '18:00:00',
+            'day_part' => 'afternoon',
+        ]);
+        $service->applyRecords(collect([$earlyLunchAfternoon]), 8, 2);
+        $this->assertSame('afternoon', $earlyLunchAfternoon->day_part);
+        $this->assertSame('13:00:00', $earlyLunchAfternoon->schedule_start);
+        $this->assertSame('18:00:00', $earlyLunchAfternoon->schedule_end);
+        $this->assertSame(0, $earlyLunchAfternoon->late);
+        $this->assertSame(0, $earlyLunchAfternoon->undertime);
+        $this->assertSame(300, $earlyLunchAfternoon->credited_work_hrs);
+    }
+
     protected function calculate(array $sessions): array
     {
         return $this->service()->calculate(
