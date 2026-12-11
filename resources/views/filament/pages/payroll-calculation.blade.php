@@ -31,44 +31,46 @@
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem 1.5rem;
-            padding: 1.25rem 1.5rem;
-            border-radius: 0.75rem;
-            border: 1px solid #3b82f6;
-            background: linear-gradient(110deg, #1257b8, #173c70 68%, #102a50);
+            gap: 0.85rem 1.25rem;
+            padding: 0.9rem 1.25rem;
+            border-radius: 12px;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            background: linear-gradient(110deg, #1257b8 0%, #173c70 64%, #0f172a 100%);
             color: #ffffff;
-            box-shadow: 0 4px 15px rgba(18, 87, 184, 0.15);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
         }
 
         .payroll-calc-topbar-copy {
             display: flex;
             flex-direction: column;
-            gap: 0.25rem;
+            gap: 0.18rem;
             min-width: 0;
         }
 
         .payroll-calc-eyebrow {
             margin: 0;
-            color: #d9f722;
-            font-size: 0.7rem;
+            color: #93c5fd;
+            font-size: 0.65rem;
             font-weight: 800;
-            letter-spacing: 0.05em;
-            line-height: 1.2;
+            letter-spacing: 0.07em;
+            line-height: 1.1;
+            text-transform: uppercase;
         }
 
         .payroll-calc-title {
             margin: 0;
             color: #ffffff;
-            font-size: 1.65rem;
+            font-size: 1.25rem;
             font-weight: 800;
+            letter-spacing: -0.015em;
             line-height: 1.2;
         }
 
         .payroll-calc-subtitle {
             margin: 0;
-            color: #e0ecff;
-            font-size: 0.88rem;
-            line-height: 1.4;
+            color: #dbeafe;
+            font-size: 0.78rem;
+            line-height: 1.35;
         }
 
         .payroll-calc-actions-row {
@@ -132,10 +134,10 @@
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 0.85rem 1.25rem;
-            padding: 0.85rem 1.25rem;
-            border-radius: 0.65rem;
-            background: #000000;
-            border: 1px solid #27272a;
+            padding: 0.8rem 1.15rem;
+            border-radius: 12px;
+            background: #0f172a;
+            border: 1px solid #1e293b;
         }
 
         .payroll-calc-context-left {
@@ -166,9 +168,9 @@
             border: 1px solid rgba(251, 191, 36, 0.35);
         }
         .payroll-calc-pill.neutral {
-            background: #18181b;
+            background: #132038;
             color: #cbd5e1;
-            border: 1px solid #27272a;
+            border: 1px solid #233554;
         }
 
         .payroll-calc-context-right {
@@ -183,22 +185,24 @@
         .payroll-calc-kpis {
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 0.85rem;
+            gap: 0.75rem;
         }
 
         .payroll-calc-kpi {
-            background: #000000;
-            border: 1px solid #27272a;
-            border-radius: 0.65rem;
-            padding: 0.85rem 1.1rem;
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%);
+            border: 1px solid #1e293b;
+            border-left: 3.5px solid #2563eb;
+            border-radius: 12px;
+            padding: 0.8rem 1rem;
             display: flex;
             align-items: flex-start;
             gap: 0.85rem;
+            box-shadow: 0 2px 8px -2px rgba(2, 6, 23, 0.35);
             transition: all 120ms ease;
         }
         .payroll-calc-kpi:hover {
-            border-color: #3b82f6;
-            background: #090d16;
+            border-color: rgba(96, 165, 250, 0.5);
+            transform: translateY(-1px);
         }
 
         .payroll-calc-kpi-icon {
@@ -271,21 +275,22 @@
         }
 
         .payroll-calc-form .fi-section {
-            background: #000000 !important;
-            border: 1px solid #27272a !important;
-            border-radius: 0.75rem !important;
+            background: #0f172a !important;
+            border: 1px solid #1e293b !important;
+            border-top: 3px solid #2563eb !important;
+            border-radius: 12px !important;
             overflow: hidden;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
         }
 
         .payroll-calc-form .fi-section-header {
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.005) 100%) !important;
-            border-bottom: 1px solid #27272a !important;
-            padding: 0.85rem 1.25rem !important;
+            background: #132038 !important;
+            border-bottom: 1px solid #1e293b !important;
+            padding: 0.75rem 1.15rem !important;
         }
 
         .payroll-calc-form .fi-section-header-heading {
-            font-size: 0.95rem !important;
+            font-size: 0.92rem !important;
             font-weight: 750 !important;
             color: #f8fafc !important;
             display: flex;
@@ -294,20 +299,20 @@
         }
 
         .payroll-calc-form .fi-section-header-description {
-            font-size: 0.75rem !important;
+            font-size: 0.74rem !important;
             color: #94a3b8 !important;
             margin-top: 2px;
         }
 
         .payroll-calc-form .fi-section-content {
-            padding: 1.15rem 1.25rem !important;
-            background: #000000 !important;
+            padding: 1.05rem 1.15rem !important;
+            background: #0f172a !important;
         }
 
         .payroll-calc-form .fi-input-wrp {
-            background: #000000 !important;
-            border-color: #3f3f46 !important;
-            border-radius: 0.5rem !important;
+            background: #132038 !important;
+            border-color: #233554 !important;
+            border-radius: 8px !important;
             color-scheme: dark;
         }
         .payroll-calc-form .fi-input-wrp:focus-within {
@@ -352,10 +357,10 @@
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 1rem;
-            padding: 1rem 1.25rem;
-            border-radius: 0.75rem;
-            background: #000000;
-            border: 1px solid #303030;
+            padding: 0.9rem 1.15rem;
+            border-radius: 12px;
+            background: #132038;
+            border: 1px solid #1e293b;
         }
 
         .payroll-calc-action-note {
@@ -379,17 +384,18 @@
 
         /* ── Formula Reference Section ── */
         .payroll-calc-ref-card {
-            background: #000000;
-            border: 1px solid #27272a;
-            border-radius: 0.75rem;
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            border-top: 3px solid #2563eb;
+            border-radius: 12px;
             overflow: hidden;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
         }
 
         .payroll-calc-ref-header {
-            padding: 1.15rem 1.25rem;
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.005) 100%);
-            border-bottom: 1px solid #27272a;
+            padding: 0.95rem 1.15rem;
+            background: #132038;
+            border-bottom: 1px solid #1e293b;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -433,8 +439,8 @@
         }
 
         .payroll-calc-ref-toolbar {
-            padding: 0.75rem 1.25rem;
-            background: #0a0e17;
+            padding: 0.75rem 1.15rem;
+            background: #132038;
             border-bottom: 1px solid #1e293b;
             display: flex;
             align-items: center;
@@ -451,8 +457,8 @@
         }
 
         .payroll-calc-tab {
-            padding: 0.3rem 0.65rem;
-            border-radius: 0.45rem;
+            padding: 0.32rem 0.7rem;
+            border-radius: 7px;
             font-size: 0.72rem;
             font-weight: 700;
             color: #94a3b8;
@@ -463,28 +469,28 @@
         }
         .payroll-calc-tab:hover {
             color: #f8fafc;
-            background: #18181b;
+            background: rgba(255, 255, 255, 0.07);
         }
         .payroll-calc-tab.active {
             color: #ffffff;
-            background: #1e293b;
-            border-color: #38bdf8;
+            background: #2563eb;
+            border-color: #3b82f6;
         }
 
         .payroll-calc-search-input {
-            height: 2rem;
+            height: 2.05rem;
             padding: 0.25rem 0.65rem;
-            border-radius: 0.4rem;
-            border: 1px solid #3f3f46;
-            background: #000000;
+            border-radius: 8px;
+            border: 1px solid #233554;
+            background: #0f172a;
             color: #f8fafc;
             font-size: 0.75rem;
             outline: none;
             width: 220px;
         }
         .payroll-calc-search-input:focus {
-            border-color: #38bdf8;
-            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
         }
 
         /* ── Formula Cards Grid ── */
@@ -492,22 +498,22 @@
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 0.85rem;
-            padding: 1.25rem;
+            padding: 1.15rem;
         }
 
         .payroll-formula-card {
-            background: #090d16;
+            background: #132038;
             border: 1px solid #1e293b;
-            border-radius: 0.65rem;
-            padding: 0.95rem 1.1rem;
+            border-radius: 10px;
+            padding: 0.9rem 1.05rem;
             display: flex;
             flex-direction: column;
             gap: 0.55rem;
             transition: all 120ms ease;
         }
         .payroll-formula-card:hover {
-            border-color: #38bdf8;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+            border-color: rgba(96, 165, 250, 0.5);
+            box-shadow: 0 4px 12px rgba(2, 6, 23, 0.35);
         }
 
         .payroll-formula-card-top {
@@ -568,20 +574,20 @@
             font-size: 0.62rem;
             font-weight: 700;
             color: #94a3b8;
-            background: #18181b;
+            background: #0f172a;
             padding: 0.12rem 0.45rem;
-            border-radius: 4px;
-            border: 1px solid #27272a;
+            border-radius: 5px;
+            border: 1px solid #233554;
         }
 
         .payroll-formula-expr-box {
-            background: #000000;
-            border: 1px solid #27272a;
-            border-radius: 0.45rem;
+            background: #0f172a;
+            border: 1px solid #233554;
+            border-radius: 7px;
             padding: 0.45rem 0.65rem;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: 0.76rem;
-            color: #60a5fa;
+            color: #93c5fd;
             font-weight: 600;
             overflow-x: auto;
             white-space: pre-wrap;
@@ -643,7 +649,7 @@
                 <span class="payroll-calc-eyebrow">WORKFORCE RULES & POLICIES</span>
                 <h2 class="payroll-calc-title">Period Calculation Rules</h2>
                 <p class="payroll-calc-subtitle">
-                    Configure cutoff workdays, daily rate divisors, attendance grace, and holiday percentages for this period.
+                    Period-specific divisors, grace periods, and holiday rates.
                 </p>
             </div>
 

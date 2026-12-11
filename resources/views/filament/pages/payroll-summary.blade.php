@@ -20,11 +20,12 @@
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem 1.5rem;
-            padding: 1.25rem 1.5rem;
-            border: 1px solid #3b82f6;
-            border-radius: 0.75rem;
-            background: linear-gradient(110deg, #1257b8, #173c70 68%, #102a50);
+            gap: 0.85rem 1.25rem;
+            padding: 0.9rem 1.25rem;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            border-radius: 12px;
+            background: linear-gradient(110deg, #1257b8 0%, #173c70 64%, #0f172a 100%);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
             color: #ffffff;
         }
 
@@ -32,30 +33,33 @@
             display: flex;
             min-width: 0;
             flex-direction: column;
-            gap: 0.25rem;
+            gap: 0.18rem;
         }
 
         .summary-eyebrow {
             margin: 0;
-            color: #d9f722;
-            font-size: 0.7rem;
+            color: #93c5fd;
+            font-size: 0.65rem;
             font-weight: 800;
-            line-height: 1.2;
+            letter-spacing: 0.07em;
+            line-height: 1.1;
+            text-transform: uppercase;
         }
 
         .summary-title {
             margin: 0;
             color: #ffffff;
-            font-size: 1.65rem;
+            font-size: 1.25rem;
             font-weight: 800;
+            letter-spacing: -0.015em;
             line-height: 1.2;
         }
 
         .summary-subtitle {
             margin: 0;
-            color: #e0ecff;
-            font-size: 0.9rem;
-            line-height: 1.4;
+            color: #dbeafe;
+            font-size: 0.78rem;
+            line-height: 1.35;
         }
 
         .summary-header-actions {
@@ -779,7 +783,7 @@
         }
 
         .dark .summary-table .summary-report-heading th {
-            background: #050505;
+            background: #132038;
             color: #ffffff;
         }
 
@@ -1065,7 +1069,7 @@
         }
 
         .dark .summary-table tfoot td {
-            background: #050505;
+            background: #132038;
             color: #f8fafc;
         }
 
@@ -1073,14 +1077,15 @@
             overflow-x: auto;
             max-width: 100%;
             border: 1px solid rgb(203, 213, 225);
-            border-radius: 0.65rem;
+            border-radius: 12px;
             background: #ffffff;
             -webkit-overflow-scrolling: touch;
         }
 
         .dark .summary-scroll {
-            border-color: rgb(51, 65, 85);
-            background: #050505;
+            border-color: #1e293b;
+            border-top: 3px solid #2563eb;
+            background: #0f172a;
         }
 
         .summary-empty {

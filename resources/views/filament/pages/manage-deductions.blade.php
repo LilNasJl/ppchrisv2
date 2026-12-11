@@ -5,8 +5,9 @@
     <div class="cb-workspace" x-data="{ tab: 'company' }">
         <header class="cb-topbar">
             <div class="cb-copy">
+                <p class="cb-eyebrow">COMPENSATION &amp; BENEFITS</p>
                 <h2 class="cb-title">Manage Deductions</h2>
-                <p class="cb-subtitle">Define company deductions, government remittances, and other deduction types used in payroll.</p>
+                <p class="cb-subtitle">Company deductions, government remittances &amp; other deduction types</p>
             </div>
             <div class="cb-actions">
                 <a href="{{ \App\Filament\Pages\ComplianceBenefits::getUrl() }}" class="cb-btn outline">

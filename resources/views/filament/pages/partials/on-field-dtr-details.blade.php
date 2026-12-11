@@ -85,41 +85,14 @@
 @once
     <style>
         .ofd-page {
-            --ofd-text: #0f172a;
-            --ofd-text-soft: #334155;
-            --ofd-muted: #64748b;
-            --ofd-border: #dbe4f0;
-            --ofd-border-strong: rgba(37, 99, 235, 0.3);
-            --ofd-surface: #ffffff;
-            --ofd-surface-elevated: #f8fafc;
-            --ofd-surface-soft: #f1f5f9;
-            --ofd-blue-soft: #eff6ff;
-            --ofd-blue: #2563eb;
-            --ofd-blue-strong: #1e40af;
-            --ofd-amber-bg: #fffbeb;
-            --ofd-amber-border: #fcd34d;
-            --ofd-amber-text: #92400e;
-            --ofd-green-bg: #f0fdf4;
-            --ofd-green-border: #86efac;
-            --ofd-green-text: #166534;
-            --ofd-red-bg: #fef2f2;
-            --ofd-red-border: #fecaca;
-            --ofd-red-text: #991b1b;
-            display: grid;
-            width: 100%;
-            gap: 1rem;
-            color: var(--ofd-text);
-        }
-
-        .dark .ofd-page {
             --ofd-text: #f8fafc;
             --ofd-text-soft: #e2e8f0;
             --ofd-muted: #94a3b8;
-            --ofd-border: rgba(71, 85, 105, 0.58);
-            --ofd-border-strong: rgba(96, 165, 250, 0.38);
-            --ofd-surface: #0b1220;
-            --ofd-surface-elevated: #0f172a;
-            --ofd-surface-soft: #132038;
+            --ofd-border: #1e293b;
+            --ofd-border-strong: rgba(59, 130, 246, 0.45);
+            --ofd-surface: #0f172a;
+            --ofd-surface-elevated: #132038;
+            --ofd-surface-soft: #16243d;
             --ofd-blue-soft: rgba(37, 99, 235, 0.16);
             --ofd-blue: #60a5fa;
             --ofd-blue-strong: #bfdbfe;
@@ -132,6 +105,10 @@
             --ofd-red-bg: rgba(239, 68, 68, 0.14);
             --ofd-red-border: rgba(239, 68, 68, 0.42);
             --ofd-red-text: #fca5a5;
+            display: grid;
+            width: 100%;
+            gap: 0.85rem;
+            color: var(--ofd-text);
         }
 
         .ofd-page--compact {
@@ -273,8 +250,10 @@
             min-width: 0;
             padding: 0.85rem 1rem;
             border: 1px solid var(--ofd-border);
-            border-radius: 0.75rem;
-            background: var(--ofd-surface);
+            border-left: 3.5px solid #3b82f6;
+            border-radius: 12px;
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%);
+            box-shadow: 0 2px 10px -3px rgba(2, 6, 23, 0.4);
         }
 
         .ofd-meta-head {
@@ -367,8 +346,10 @@
         .ofd-card {
             min-width: 0;
             border: 1px solid var(--ofd-border);
-            border-radius: 0.75rem;
+            border-top: 3px solid #2563eb;
+            border-radius: 12px;
             background: var(--ofd-surface);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
             overflow: hidden;
         }
 

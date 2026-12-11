@@ -11,6 +11,8 @@ class EditSystemAccount extends EditRecord
 {
     protected static string $resource = SystemAccountResource::class;
 
+    protected string $view = 'filament.pages.slate-resource-record';
+
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $data['name'] = $data['username'];

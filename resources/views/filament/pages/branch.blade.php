@@ -1,6 +1,7 @@
 <x-filament-panels::page class="branch-page">
     @include('filament.pages.partials.system-gradient-page-header-styles')
     @include('filament.pages.partials.compact-management-table-styles')
+    @include('filament.pages.partials.payroll-slate-theme-styles')
     <style>
         .fi-page-header-main-ctn > header.fi-header .fi-header-heading::before {
             content: "ORGANIZATIONAL SETUP";
@@ -46,29 +47,17 @@
             justify-content: space-between;
             gap: 0.45rem;
             padding: 0.85rem 1.05rem;
-            border-radius: 0.7rem;
-            border: 1px solid rgb(226, 232, 240);
-            background: #ffffff;
-            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
+            border-radius: 12px;
+            border: 1px solid #1e293b;
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%);
+            box-shadow: 0 2px 10px -3px rgba(2, 6, 23, 0.4);
             overflow: hidden;
-            transition: transform 140ms ease, box-shadow 140ms ease;
+            transition: transform 140ms ease, border-color 140ms ease;
         }
 
         .branch-stat-card:hover {
             transform: translateY(-2px);
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-        }
-
-        .dark .branch-stat-card {
-            border-color: #1e293b;
-            background: #000000;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-        }
-
-        .dark .branch-stat-card:hover {
-            border-color: #334155;
-            background: #050811;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+            border-color: rgba(59, 130, 246, 0.4);
         }
 
         .branch-stat-card::before {
@@ -105,10 +94,6 @@
             font-weight: 750;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            color: rgb(100, 116, 139);
-        }
-
-        .dark .branch-stat-label {
             color: #94a3b8;
         }
 
@@ -123,40 +108,24 @@
         }
 
         .theme-blue .branch-stat-icon-wrapper {
-            background: rgb(239, 246, 255);
-            color: #2563eb;
-        }
-        .dark .theme-blue .branch-stat-icon-wrapper {
             background: rgba(37, 99, 235, 0.18);
             color: #60a5fa;
             border: 1px solid rgba(59, 130, 246, 0.25);
         }
 
         .theme-emerald .branch-stat-icon-wrapper {
-            background: rgb(236, 253, 245);
-            color: #059669;
-        }
-        .dark .theme-emerald .branch-stat-icon-wrapper {
             background: rgba(16, 185, 129, 0.18);
             color: #34d399;
             border: 1px solid rgba(16, 185, 129, 0.25);
         }
 
         .theme-purple .branch-stat-icon-wrapper {
-            background: rgb(250, 245, 255);
-            color: #7c3aed;
-        }
-        .dark .theme-purple .branch-stat-icon-wrapper {
             background: rgba(168, 85, 247, 0.18);
             color: #c084fc;
             border: 1px solid rgba(168, 85, 247, 0.25);
         }
 
         .theme-amber .branch-stat-icon-wrapper {
-            background: rgb(254, 243, 199);
-            color: #d97706;
-        }
-        .dark .theme-amber .branch-stat-icon-wrapper {
             background: rgba(245, 158, 11, 0.18);
             color: #fbbf24;
             border: 1px solid rgba(245, 158, 11, 0.25);
@@ -166,158 +135,16 @@
             font-size: 1.3rem;
             font-weight: 800;
             line-height: 1.2;
-            color: rgb(15, 23, 42);
-        }
-
-        .dark .branch-stat-value {
-            color: #ffffff;
+            color: #f8fafc;
         }
 
         .branch-stat-meta {
             font-size: 0.72rem;
-            color: rgb(100, 116, 139);
+            color: #94a3b8;
             margin-top: 0.2rem;
             display: flex;
             align-items: center;
             gap: 0.35rem;
-        }
-
-        .dark .branch-stat-meta {
-            color: #94a3b8;
-        }
-
-        /* --- Dark Theme Table Styling --- */
-        .dark .branch-page .fi-ta,
-        .dark .branch-page .fi-ta-ctn {
-            background: #000000 !important;
-            border-color: #1e293b !important;
-            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5) !important;
-        }
-
-        .dark .branch-page .fi-ta table,
-        .dark .branch-page .fi-ta table thead,
-        .dark .branch-page .fi-ta table tbody {
-            background: #000000 !important;
-        }
-
-        .dark .branch-page .fi-ta-header,
-        .dark .branch-page .fi-ta-header-toolbar {
-            background: #070b12 !important;
-            border-bottom: 1px solid #1e293b !important;
-        }
-
-        .dark .branch-page .fi-ta-header-toolbar .fi-input-wrp {
-            background: #000000 !important;
-            border: 1px solid #1e293b !important;
-        }
-
-        .dark .branch-page .fi-ta-header-toolbar .fi-input-wrp:focus-within {
-            border-color: #3b82f6 !important;
-            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25) !important;
-        }
-
-        .dark .branch-page .fi-ta-header-toolbar input {
-            background: transparent !important;
-            color: #f8fafc !important;
-        }
-
-        .dark .branch-page .fi-ta-header-toolbar input::placeholder {
-            color: #64748b !important;
-        }
-
-        .dark .branch-page .fi-ta-header-toolbar .fi-icon-btn,
-        .dark .branch-page .fi-ta-header-toolbar .fi-btn {
-            background: #000000 !important;
-            border: 1px solid #1e293b !important;
-            color: #94a3b8 !important;
-        }
-
-        .dark .branch-page .fi-ta-header-toolbar .fi-icon-btn:hover,
-        .dark .branch-page .fi-ta-header-toolbar .fi-btn:hover {
-            background: #0f172a !important;
-            border-color: #334155 !important;
-            color: #f8fafc !important;
-        }
-
-        .dark .branch-page .fi-ta-header-cell {
-            background: #070b12 !important;
-            border-bottom: 1px solid #1e293b !important;
-        }
-
-        .dark .branch-page .fi-ta-header-cell-label {
-            color: #93c5fd !important;
-        }
-
-        .dark .branch-page .fi-ta-header-cell svg,
-        .dark .branch-page .fi-ta-header-cell .fi-ta-header-cell-sort-icon {
-            color: #60a5fa !important;
-        }
-
-        .dark .branch-page .fi-ta table tbody tr {
-            background: #000000 !important;
-            transition: background-color 120ms ease !important;
-        }
-
-        .dark .branch-page .fi-ta table tbody tr:nth-child(even) {
-            background: #050811 !important;
-        }
-
-        .dark .branch-page .fi-ta table tbody tr:hover {
-            background: #0c1424 !important;
-        }
-
-        .dark .branch-page .fi-ta-cell {
-            border-bottom: 1px solid #161f2e !important;
-            background: transparent !important;
-        }
-
-        .dark .branch-page .fi-ta-cell-index {
-            color: #64748b !important;
-        }
-
-        .dark .branch-page .fi-ta-text-item {
-            color: #f8fafc !important;
-        }
-
-        .dark .branch-page .fi-pagination {
-            background: #070b12 !important;
-            border-top: 1px solid #1e293b !important;
-        }
-
-        .dark .branch-page .fi-pagination .fi-pagination-overview {
-            color: #94a3b8 !important;
-        }
-
-        .dark .branch-page .fi-pagination .fi-btn,
-        .dark .branch-page .fi-pagination .fi-icon-btn {
-            background: #000000 !important;
-            border: 1px solid #1e293b !important;
-            color: #cbd5e1 !important;
-        }
-
-        .dark .branch-page .fi-pagination .fi-btn:hover,
-        .dark .branch-page .fi-pagination .fi-icon-btn:hover {
-            background: #0f172a !important;
-            border-color: #334155 !important;
-            color: #ffffff !important;
-        }
-
-        .dark .branch-page .fi-pagination .fi-btn.fi-active,
-        .dark .branch-page .fi-pagination .fi-active .fi-btn {
-            background: #2563eb !important;
-            border-color: #3b82f6 !important;
-            color: #ffffff !important;
-        }
-
-        .dark .branch-page .fi-pagination .fi-select-input,
-        .dark .branch-page .fi-pagination .fi-input-wrp {
-            background: #000000 !important;
-            border-color: #1e293b !important;
-            color: #f8fafc !important;
-        }
-
-        .dark .branch-page .fi-ta-empty-state {
-            background: #000000 !important;
         }
     </style>
 

@@ -25,12 +25,12 @@
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem 1.5rem;
-            padding: 1.15rem 1.4rem;
-            border: 1px solid rgba(59, 130, 246, 0.55);
-            border-radius: 0.85rem;
-            background: linear-gradient(115deg, #104294 0%, #173668 58%, #0f1f3d 100%);
-            box-shadow: 0 10px 28px rgba(2, 6, 23, 0.35);
+            gap: 0.85rem 1.25rem;
+            padding: 0.95rem 1.25rem;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            border-radius: 12px;
+            background: linear-gradient(110deg, #1257b8 0%, #173c70 64%, #0f172a 100%);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
             color: #ffffff;
         }
 
@@ -39,15 +39,15 @@
             min-width: 0;
             flex: 1 1 360px;
             flex-direction: column;
-            gap: 0.35rem;
+            gap: 0.25rem;
         }
 
         .hr-ofd-eyebrow {
             margin: 0;
-            color: #fde047;
-            font-size: 0.7rem;
+            color: #93c5fd;
+            font-size: 0.66rem;
             font-weight: 800;
-            letter-spacing: 0.08em;
+            letter-spacing: 0.07em;
             line-height: 1.2;
             text-transform: uppercase;
         }
@@ -62,7 +62,7 @@
         .hr-ofd-title {
             margin: 0;
             color: #ffffff;
-            font-size: 1.55rem;
+            font-size: 1.35rem;
             font-weight: 800;
             letter-spacing: -0.015em;
             line-height: 1.2;

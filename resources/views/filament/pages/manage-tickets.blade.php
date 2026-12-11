@@ -1,5 +1,6 @@
 <x-filament-panels::page>
     @include('filament.pages.partials.compact-management-table-styles')
+    @include('filament.pages.partials.payroll-slate-theme-styles')
 
     <style>
         .fi-page-header-main-ctn > header.fi-header,
@@ -18,40 +19,44 @@
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem 1.5rem;
-            padding: 1.1rem 1.5rem;
-            border: 1px solid #3b82f6;
-            border-radius: 0.75rem;
-            background: linear-gradient(110deg, #1257b8, #173c70 68%, #102a50);
+            gap: 0.85rem 1.25rem;
+            padding: 0.95rem 1.25rem;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            border-radius: 12px;
+            background: linear-gradient(110deg, #1257b8 0%, #173c70 64%, #0f172a 100%);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
             color: #fff;
         }
 
         .ticket-header-copy {
             display: grid;
-            gap: 0.25rem;
+            gap: 0.18rem;
             min-width: 0;
         }
 
         .ticket-eyebrow {
             margin: 0;
-            color: #d9f722;
-            font-size: 0.7rem;
+            color: #93c5fd;
+            font-size: 0.66rem;
             font-weight: 800;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
         }
 
         .ticket-title {
             margin: 0;
             color: #fff;
-            font-size: 1.55rem;
+            font-size: 1.35rem;
             font-weight: 800;
+            letter-spacing: -0.015em;
             line-height: 1.2;
         }
 
         .ticket-subtitle {
             margin: 0;
-            color: #e0ecff;
-            font-size: 0.88rem;
-            line-height: 1.4;
+            color: #cbd5e1;
+            font-size: 0.78rem;
+            line-height: 1.35;
         }
 
         /* Thematic Stat Cards Strip */
@@ -81,29 +86,17 @@
             justify-content: space-between;
             gap: 0.45rem;
             padding: 0.85rem 1.05rem;
-            border-radius: 0.7rem;
-            border: 1px solid rgb(226, 232, 240);
-            background: #ffffff;
-            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
+            border-radius: 12px;
+            border: 1px solid #1e293b;
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%);
+            box-shadow: 0 2px 10px -3px rgba(2, 6, 23, 0.4);
             overflow: hidden;
-            transition: transform 140ms ease, box-shadow 140ms ease;
+            transition: transform 140ms ease, border-color 140ms ease;
         }
 
         .ticket-stat-card:hover {
             transform: translateY(-2px);
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-        }
-
-        .dark .ticket-stat-card {
-            border-color: #1e293b;
-            background: #000000;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-        }
-
-        .dark .ticket-stat-card:hover {
-            border-color: #334155;
-            background: #050811;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+            border-color: rgba(59, 130, 246, 0.4);
         }
 
         .ticket-stat-card::before {
@@ -140,10 +133,6 @@
             font-weight: 750;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            color: rgb(100, 116, 139);
-        }
-
-        .dark .ticket-stat-label {
             color: #94a3b8;
         }
 
@@ -158,40 +147,24 @@
         }
 
         .theme-blue .ticket-stat-icon-wrapper {
-            background: rgb(239, 246, 255);
-            color: #2563eb;
-        }
-        .dark .theme-blue .ticket-stat-icon-wrapper {
             background: rgba(37, 99, 235, 0.18);
             color: #60a5fa;
             border: 1px solid rgba(59, 130, 246, 0.25);
         }
 
         .theme-amber .ticket-stat-icon-wrapper {
-            background: rgb(254, 243, 199);
-            color: #d97706;
-        }
-        .dark .theme-amber .ticket-stat-icon-wrapper {
             background: rgba(245, 158, 11, 0.18);
             color: #fbbf24;
             border: 1px solid rgba(245, 158, 11, 0.25);
         }
 
         .theme-emerald .ticket-stat-icon-wrapper {
-            background: rgb(236, 253, 245);
-            color: #059669;
-        }
-        .dark .theme-emerald .ticket-stat-icon-wrapper {
             background: rgba(16, 185, 129, 0.18);
             color: #34d399;
             border: 1px solid rgba(16, 185, 129, 0.25);
         }
 
         .theme-purple .ticket-stat-icon-wrapper {
-            background: rgb(250, 245, 255);
-            color: #7c3aed;
-        }
-        .dark .theme-purple .ticket-stat-icon-wrapper {
             background: rgba(168, 85, 247, 0.18);
             color: #c084fc;
             border: 1px solid rgba(168, 85, 247, 0.25);
@@ -201,24 +174,17 @@
             font-size: 1.3rem;
             font-weight: 800;
             line-height: 1.2;
-            color: rgb(15, 23, 42);
+            color: #f8fafc;
         }
 
-        .dark .ticket-stat-value {
-            color: #ffffff;
-        }
-
-        .ticket-stat-meta {
+        .ticket-stat-meta,
+        .notice-stat-meta {
             font-size: 0.72rem;
-            color: rgb(100, 116, 139);
+            color: #94a3b8;
             margin-top: 0.2rem;
             display: flex;
             align-items: center;
             gap: 0.35rem;
-        }
-
-        .dark .ticket-stat-meta {
-            color: #94a3b8;
         }
 
         .ticket-table-wrap {
@@ -269,7 +235,7 @@
             <div class="ticket-header-copy">
                 <p class="ticket-eyebrow">EMPLOYEE REQUESTS</p>
                 <h1 class="ticket-title" id="ticket-title">Manage Tickets</h1>
-                <p class="ticket-subtitle">Review employee requests, update progress, and share a response.</p>
+                <p class="ticket-subtitle">Employee inquiries, status updates &amp; responses</p>
             </div>
         </header>
 

@@ -10,6 +10,8 @@ class ViewSystemAccount extends ViewRecord
 {
     protected static string $resource = SystemAccountResource::class;
 
+    protected string $view = 'filament.pages.slate-resource-record';
+
     protected function getHeaderActions(): array
     {
         return [

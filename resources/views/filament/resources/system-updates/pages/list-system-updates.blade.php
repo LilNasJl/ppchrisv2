@@ -1,6 +1,7 @@
 <x-filament-panels::page class="system-updates-page">
     @include('filament.pages.partials.system-gradient-page-header-styles')
     @include('filament.pages.partials.compact-management-table-styles')
+    @include('filament.pages.partials.payroll-slate-theme-styles')
     <style>
         .fi-page-header-main-ctn > header.fi-header .fi-header-heading::before {
             content: "SETTINGS • POPUP & RELEASE NOTES";
@@ -36,10 +37,10 @@
             justify-content: space-between;
             gap: 0.45rem;
             padding: 0.85rem 1.05rem;
-            border-radius: 0.7rem;
+            border-radius: 12px;
             border: 1px solid #1e293b;
-            background: #000000;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%);
+            box-shadow: 0 2px 10px -3px rgba(2, 6, 23, 0.4);
             overflow: hidden;
         }
 
@@ -89,11 +90,13 @@
         }
 
         .su-settings-card {
-            border-radius: 0.85rem;
-            border: 1px solid rgba(59, 130, 246, 0.28);
-            background: linear-gradient(180deg, #070d19 0%, #02050b 100%);
-            padding: 1.1rem 1.25rem;
-            margin-bottom: 1.15rem;
+            border-radius: 12px;
+            border: 1px solid #1e293b;
+            border-top: 3px solid #2563eb;
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
+            padding: 1.05rem 1.25rem;
+            margin-bottom: 1rem;
         }
 
         .su-settings-head {
@@ -162,9 +165,9 @@
         .su-input,
         .su-select {
             width: 100%;
-            border-radius: 0.5rem;
-            border: 1px solid #1e293b;
-            background: #000000;
+            border-radius: 8px;
+            border: 1px solid #233554;
+            background: #132038;
             color: #f8fafc;
             padding: 0.52rem 0.72rem;
             font-size: 0.84rem;
@@ -190,9 +193,9 @@
             gap: 0.55rem;
             min-height: 2.35rem;
             padding: 0.45rem 0.7rem;
-            border-radius: 0.5rem;
-            border: 1px solid #1e293b;
-            background: #000000;
+            border-radius: 8px;
+            border: 1px solid #233554;
+            background: #132038;
             cursor: pointer;
             font-size: 0.8rem;
             color: #e2e8f0;

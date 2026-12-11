@@ -10,6 +10,8 @@ class CreateSystemAccount extends CreateRecord
 {
     protected static string $resource = SystemAccountResource::class;
 
+    protected string $view = 'filament.pages.slate-resource-record';
+
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $data['name'] = $data['username'];

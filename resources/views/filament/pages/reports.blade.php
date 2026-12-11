@@ -18,129 +18,121 @@
         }
 
         .reports-workspace {
-            --rpt-bg-card: #ffffff;
-            --rpt-bg-subtle: #f8fafc;
-            --rpt-bg-muted: #f1f5f9;
-            --rpt-border: #e2e8f0;
-            --rpt-border-strong: #cbd5e1;
-            --rpt-text-main: #0f172a;
-            --rpt-text-secondary: #334155;
-            --rpt-text-muted: #64748b;
-            --rpt-accent: #2563eb;
-            --rpt-accent-soft: rgba(37, 99, 235, 0.1);
-            --rpt-row-even: rgba(248, 250, 252, 0.75);
-            --rpt-row-hover: rgba(59, 130, 246, 0.06);
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-            width: 100%;
-            min-width: 0;
-            color: var(--rpt-text-main);
-        }
-
-        .dark .reports-workspace {
-            --rpt-bg-card: #000000;
-            --rpt-bg-subtle: #070b12;
-            --rpt-bg-muted: #0c1424;
+            --rpt-bg-card: #0f172a;
+            --rpt-bg-subtle: #132038;
+            --rpt-bg-muted: #16243d;
             --rpt-border: #1e293b;
-            --rpt-border-strong: #1e293b;
+            --rpt-border-strong: #233554;
             --rpt-text-main: #f8fafc;
             --rpt-text-secondary: #cbd5e1;
             --rpt-text-muted: #94a3b8;
             --rpt-accent: #60a5fa;
             --rpt-accent-soft: rgba(59, 130, 246, 0.16);
-            --rpt-row-even: #050811;
-            --rpt-row-hover: #0c1424;
+            --rpt-row-even: #121d33;
+            --rpt-row-hover: rgba(37, 99, 235, 0.14);
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            width: 100%;
+            min-width: 0;
+            color: var(--rpt-text-main);
         }
 
-        .dark .reports-header {
+        .reports-header {
+            border-color: rgba(59, 130, 246, 0.45) !important;
+            background: linear-gradient(110deg, #1257b8 0%, #173c70 64%, #0f172a 100%) !important;
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45) !important;
+        }
+
+        .reports-control-card {
+            background: #0f172a !important;
             border-color: #1e293b !important;
-            background: linear-gradient(110deg, #0f274a, #08152b 68%, #030814) !important;
+            border-top: 3px solid #2563eb !important;
+            border-radius: 12px !important;
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45) !important;
         }
 
-        .dark .reports-control-card {
-            background: #000000 !important;
-            border-color: #1e293b !important;
-        }
-
-        .dark .reports-cat-strip {
-            background: #070b12 !important;
+        .reports-cat-strip {
+            background: #132038 !important;
             border-bottom-color: #1e293b !important;
         }
 
-        .dark .reports-category {
-            background: #000000 !important;
-            border-color: #1e293b !important;
+        .reports-category {
+            background: #0f172a !important;
+            border-color: #233554 !important;
             color: #94a3b8 !important;
         }
 
-        .dark .reports-category:hover {
+        .reports-category:hover {
             border-color: #3b82f6 !important;
-            background: #0c1424 !important;
+            background: rgba(37, 99, 235, 0.14) !important;
             color: #f8fafc !important;
         }
 
-        .dark .reports-category.active {
+        .reports-category.active {
             border-color: #2563eb !important;
             background: #2563eb !important;
             color: #ffffff !important;
         }
 
-        .dark .reports-config input.fi-input,
-        .dark .reports-config select.fi-select-input {
-            background: #000000 !important;
-            border-color: #1e293b !important;
+        .reports-config input.fi-input,
+        .reports-config select.fi-select-input {
+            background: #132038 !important;
+            border-color: #233554 !important;
             color: #f8fafc !important;
         }
 
-        .dark .reports-config .fi-input-wrp {
-            background: #000000 !important;
-            border-color: #1e293b !important;
+        .reports-config .fi-input-wrp {
+            background: #132038 !important;
+            border-color: #233554 !important;
         }
 
-        .dark .reports-panel {
-            background: #000000 !important;
+        .reports-panel {
+            background: #0f172a !important;
             border-color: #1e293b !important;
+            border-top: 3px solid #2563eb !important;
+            border-radius: 12px !important;
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45) !important;
         }
 
-        .dark .reports-panel-header {
-            background: #070b12 !important;
+        .reports-panel-header {
+            background: #132038 !important;
             border-bottom-color: #1e293b !important;
         }
 
-        .dark .reports-button.secondary {
-            background: #000000 !important;
-            border-color: #1e293b !important;
+        .reports-button.secondary {
+            background: #132038 !important;
+            border-color: #233554 !important;
             color: #cbd5e1 !important;
         }
 
-        .dark .reports-button.secondary:hover {
-            background: #0c1424 !important;
+        .reports-button.secondary:hover {
+            background: rgba(37, 99, 235, 0.22) !important;
             border-color: #3b82f6 !important;
-            color: #f8fafc !important;
+            color: #ffffff !important;
         }
 
-        .dark .reports-table th {
-            background: #070b12 !important;
-            border-bottom-color: #1e293b !important;
+        .reports-table th {
+            background: #16243d !important;
+            border-bottom-color: #233554 !important;
             color: #93c5fd !important;
         }
 
-        .dark .reports-table td {
-            border-bottom-color: #161f2e !important;
-            color: #f8fafc !important;
+        .reports-table td {
+            border-bottom-color: rgba(51, 65, 85, 0.55) !important;
+            color: #e2e8f0 !important;
         }
 
-        .dark .reports-table tbody tr:nth-child(even) {
-            background: #050811 !important;
+        .reports-table tbody tr:nth-child(even) {
+            background: #121d33 !important;
         }
 
-        .dark .reports-table tbody tr:hover {
-            background: #0c1424 !important;
+        .reports-table tbody tr:hover {
+            background: rgba(37, 99, 235, 0.14) !important;
         }
 
-        .dark .reports-preview-note {
-            background: #070b12 !important;
+        .reports-preview-note {
+            background: #132038 !important;
             border-top-color: #1e293b !important;
             color: #94a3b8 !important;
         }
@@ -151,12 +143,12 @@
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem 1.5rem;
+            gap: 0.85rem 1.25rem;
             width: 100%;
-            padding: 1.25rem 1.5rem;
-            border: 1px solid #3b82f6;
-            border-radius: 0.75rem;
-            background: linear-gradient(110deg, #1257b8, #173c70 68%, #102a50);
+            padding: 0.95rem 1.25rem;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            border-radius: 12px;
+            background: linear-gradient(110deg, #1257b8 0%, #173c70 64%, #0f172a 100%);
             color: #fff;
             overflow: hidden;
         }
@@ -189,24 +181,27 @@
         .reports-title {
             margin: 0;
             color: #fff;
-            font-size: 1.65rem;
+            font-size: 1.35rem;
             font-weight: 800;
+            letter-spacing: -0.015em;
             line-height: 1.2;
         }
 
         .reports-eyebrow {
             margin: 0;
-            color: #d9f722;
-            font-size: 0.7rem;
+            color: #93c5fd;
+            font-size: 0.66rem;
             font-weight: 800;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
             line-height: 1.2;
         }
 
         .reports-subtitle {
-            margin: 0.35rem 0 0;
-            color: #e0ecff;
-            font-size: 0.9rem;
-            line-height: 1.4;
+            margin: 0.2rem 0 0;
+            color: #cbd5e1;
+            font-size: 0.78rem;
+            line-height: 1.35;
         }
 
         /* 2. Unified Compact Control Card (Categories + Inline Filters + Generate Button) */
