@@ -856,11 +856,75 @@
                 scroll-behavior: auto !important;
             }
         }
+
+        /* =========================================================
+           CHRISTMAS SNOW EFFECTS
+           ========================================================= */
+        .xmas-snow-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 40;
+        }
+
+        .xmas-garland-glow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 110px;
+            background: linear-gradient(180deg, rgba(191, 219, 254, 0.22) 0%, rgba(191, 219, 254, 0) 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .xmas-carousel-snow-cap {
+            position: absolute;
+            top: -1px;
+            left: 0;
+            right: 0;
+            height: 22px;
+            width: 100%;
+            pointer-events: none;
+            z-index: 5;
+            filter: drop-shadow(0 2px 4px rgba(8, 39, 98, 0.22));
+        }
+
+        .xmas-snowflake-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #1268d9;
+            font-size: 13px;
+            line-height: 1;
+            animation: xmas-gentle-spin 14s linear infinite;
+        }
+
+        .visual-eyebrow .xmas-snowflake-badge {
+            color: #bae6fd;
+        }
+
+        @keyframes xmas-gentle-spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .xmas-snow-canvas {
+                display: none;
+            }
+        }
     </style>
 </head>
 <body>
     <!-- Hidden accessible text to satisfy portal routing & role assertions -->
     <span class="sr-only">HRIS: Admin &amp; HRIS: Self-Service</span>
+
+    <!-- Christmas Snowfall Overlay -->
+    <div class="xmas-garland-glow" aria-hidden="true"></div>
+    <canvas id="xmas-snow-canvas" class="xmas-snow-canvas" aria-hidden="true"></canvas>
 
     <div class="landing-shell">
         <!-- =========================================================
@@ -886,6 +950,7 @@
                     <div class="portal-badge">
                         <span class="portal-badge-dot" aria-hidden="true"></span>
                         <span>Philfumes HRIS</span>
+                        <span class="xmas-snowflake-badge" aria-hidden="true">&#10052;</span>
                     </div>
                     
                     <h1 class="login-heading">Sign in to your account</h1>
@@ -1004,6 +1069,11 @@
                 <!-- Showcase Carousel -->
                 <div class="carousel-container" data-carousel aria-roledescription="carousel" aria-label="HRIS features">
                     <div class="carousel-card-stage" aria-live="polite">
+                        <!-- Christmas Snow Cap on Showcase Stage -->
+                        <svg class="xmas-carousel-snow-cap" viewBox="0 0 800 28" preserveAspectRatio="none" aria-hidden="true">
+                            <path d="M0,0 L800,0 L800,11 C765,18 740,5 705,13 C670,21 645,7 610,14 C575,21 545,6 508,15 C470,24 440,7 402,14 C365,21 335,6 298,15 C260,24 230,7 192,14 C155,21 125,6 88,15 C52,23 26,9 0,13 Z" fill="rgba(255,255,255,0.92)" />
+                            <path d="M0,0 L800,0 L800,6 C760,11 730,3 690,9 C645,15 615,4 570,10 C525,16 490,4 445,10 C400,16 365,4 320,10 C275,16 240,4 195,10 C150,16 115,4 70,10 C38,14 18,6 0,8 Z" fill="#ffffff" />
+                        </svg>
                         <!-- Slide 1 -->
                         <article class="carousel-slide-item is-active" data-slide aria-hidden="false">
                             <img src="{{ asset('image/carousel-slide-1.jpg') }}" alt="HR team managing records" class="carousel-slide-img">
@@ -1204,6 +1274,142 @@
 
             showSlide(0);
             startAutoplay();
+        })();
+
+        (() => {
+            const canvas = document.getElementById('xmas-snow-canvas');
+            if (!canvas) return;
+
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+            if (prefersReducedMotion.matches) return;
+
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            let width = 0;
+            let height = 0;
+            let dpr = 1;
+            let flakes = [];
+            let rafId = null;
+
+            const createFlake = (startAtTop = false) => {
+                const depth = Math.random();
+                const isCrystal = depth > 0.82;
+                return {
+                    x: Math.random() * width,
+                    y: startAtTop ? -12 - Math.random() * 40 : Math.random() * height,
+                    radius: isCrystal ? 3.2 + Math.random() * 2.4 : 1.3 + depth * 2.8,
+                    speedY: 0.45 + depth * 1.15,
+                    speedX: (Math.random() - 0.5) * 0.4,
+                    swayAmp: 0.25 + Math.random() * 0.55,
+                    swayPhase: Math.random() * Math.PI * 2,
+                    swaySpeed: 0.008 + Math.random() * 0.015,
+                    opacity: 0.35 + depth * 0.55,
+                    rotation: Math.random() * Math.PI * 2,
+                    rotSpeed: (Math.random() - 0.5) * 0.015,
+                    isCrystal,
+                };
+            };
+
+            const resize = () => {
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                const targetCount = width < 640 ? 55 : Math.min(115, Math.floor((width * height) / 14500));
+                if (flakes.length === 0) {
+                    flakes = Array.from({ length: targetCount }, () => createFlake(false));
+                } else if (flakes.length < targetCount) {
+                    while (flakes.length < targetCount) flakes.push(createFlake(false));
+                } else if (flakes.length > targetCount) {
+                    flakes.length = targetCount;
+                }
+            };
+
+            const drawCrystal = (x, y, r, rot, color, strokeColor) => {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rot);
+                ctx.strokeStyle = strokeColor;
+                ctx.lineWidth = 1.15;
+                ctx.lineCap = 'round';
+                for (let i = 0; i < 3; i++) {
+                    const angle = (i * Math.PI) / 3;
+                    const cos = Math.cos(angle) * r;
+                    const sin = Math.sin(angle) * r;
+                    ctx.beginPath();
+                    ctx.moveTo(-cos, -sin);
+                    ctx.lineTo(cos, sin);
+                    ctx.stroke();
+                }
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            };
+
+            const step = () => {
+                ctx.clearRect(0, 0, width, height);
+                const splitX = width > 900 ? width * 0.47 : 0;
+
+                for (let i = 0; i < flakes.length; i++) {
+                    const f = flakes[i];
+                    f.swayPhase += f.swaySpeed;
+                    f.x += f.speedX + Math.sin(f.swayPhase) * f.swayAmp;
+                    f.y += f.speedY;
+                    f.rotation += f.rotSpeed;
+
+                    if (f.y > height + 16) {
+                        flakes[i] = createFlake(true);
+                        continue;
+                    }
+                    if (f.x > width + 16) f.x = -16;
+                    if (f.x < -16) f.x = width + 16;
+
+                    const onLightSide = splitX > 0 && f.x < splitX;
+                    const fillColor = onLightSide
+                        ? `rgba(147, 197, 253, ${Math.min(0.85, f.opacity + 0.1)})`
+                        : `rgba(255, 255, 255, ${f.opacity})`;
+                    const strokeColor = onLightSide
+                        ? `rgba(96, 165, 250, ${Math.min(0.85, f.opacity + 0.05)})`
+                        : `rgba(255, 255, 255, ${f.opacity})`;
+
+                    if (f.isCrystal) {
+                        drawCrystal(f.x, f.y, f.radius, f.rotation, fillColor, strokeColor);
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+                        ctx.fillStyle = fillColor;
+                        ctx.fill();
+                    }
+                }
+
+                rafId = window.requestAnimationFrame(step);
+            };
+
+            const start = () => {
+                if (rafId === null && !document.hidden && !prefersReducedMotion.matches) {
+                    rafId = window.requestAnimationFrame(step);
+                }
+            };
+
+            const stop = () => {
+                if (rafId !== null) {
+                    window.cancelAnimationFrame(rafId);
+                    rafId = null;
+                }
+            };
+
+            window.addEventListener('resize', resize, { passive: true });
+            document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+            prefersReducedMotion.addEventListener?.('change', () => (prefersReducedMotion.matches ? stop() : start()));
+
+            resize();
+            start();
         })();
     </script>
 </body>
