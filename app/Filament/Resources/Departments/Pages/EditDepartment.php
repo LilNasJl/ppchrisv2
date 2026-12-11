@@ -12,6 +12,8 @@ class EditDepartment extends EditRecord
 {
     protected static string $resource = DepartmentResource::class;
 
+    protected string $view = 'filament.pages.slate-resource-record';
+
     protected function getHeaderActions(): array
     {
         return [

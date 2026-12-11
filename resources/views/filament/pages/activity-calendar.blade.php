@@ -8,10 +8,12 @@
         }
 
         .activity-card {
-            border: 1px solid rgba(148, 163, 184, .28);
-            border-radius: 8px;
+            border: 1px solid #1e293b;
+            border-top: 3px solid #2563eb;
+            border-radius: 12px;
             padding: 18px;
-            background: rgba(255, 255, 255, .04);
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
         }
 
         .activity-toolbar {
@@ -20,14 +22,24 @@
             justify-content: space-between;
             gap: 12px;
             margin-bottom: 16px;
+            color: #f8fafc;
         }
 
         .activity-button {
-            border: 1px solid rgba(148, 163, 184, .35);
+            border: 1px solid #233554;
             border-radius: 8px;
-            padding: 8px 12px;
-            font-size: 14px;
-            font-weight: 600;
+            padding: 7px 14px;
+            font-size: 13px;
+            font-weight: 650;
+            background: #132038;
+            color: #e2e8f0;
+            transition: all 0.14s ease;
+        }
+
+        .activity-button:hover {
+            background: rgba(37, 99, 235, 0.22);
+            border-color: rgba(96, 165, 250, 0.5);
+            color: #ffffff;
         }
 
         .activity-primary {
@@ -35,6 +47,11 @@
             border-color: #2563eb;
             color: white;
             width: 100%;
+        }
+
+        .activity-primary:hover {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
         }
 
         .activity-calendar {
@@ -46,20 +63,25 @@
         .activity-calendar-wrap {
             width: 100%;
             overflow: visible;
+            border-radius: 8px;
+            overflow: hidden;
         }
 
         .activity-calendar th,
         .activity-calendar td {
-            border: 1px solid rgba(148, 163, 184, .22);
+            border: 1px solid #1e293b;
             vertical-align: top;
         }
 
         .activity-calendar th {
             padding: 10px 6px;
             text-align: center;
-            font-size: 12px;
+            font-size: 11px;
+            font-weight: 750;
+            letter-spacing: 0.04em;
             text-transform: uppercase;
-            color: #94a3b8;
+            background: #16243d;
+            color: #93c5fd;
         }
 
         .activity-day {
@@ -68,6 +90,12 @@
             display: block;
             padding: 8px;
             text-align: left;
+            color: #f8fafc;
+            transition: background 0.12s ease;
+        }
+
+        .activity-day:hover {
+            background: rgba(37, 99, 235, 0.1);
         }
 
         .activity-selected {
@@ -119,23 +147,33 @@
         .activity-field label {
             display: block;
             margin-bottom: 5px;
-            font-size: 13px;
-            font-weight: 600;
+            font-size: 12px;
+            font-weight: 650;
+            color: #cbd5e1;
         }
 
         .activity-field input,
         .activity-field textarea {
             width: 100%;
-            border: 1px solid rgba(148, 163, 184, .35);
+            border: 1px solid #233554;
             border-radius: 8px;
             padding: 8px 10px;
-            background: rgba(15, 23, 42, .35);
+            background: #132038;
+            color: #f8fafc;
+            outline: none;
+        }
+
+        .activity-field input:focus,
+        .activity-field textarea:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
         }
 
         .activity-list-item {
-            border: 1px solid rgba(148, 163, 184, .22);
+            border: 1px solid #1e293b;
             border-radius: 8px;
-            padding: 10px;
+            padding: 10px 12px;
+            background: #132038;
             display: grid;
             gap: 8px;
         }

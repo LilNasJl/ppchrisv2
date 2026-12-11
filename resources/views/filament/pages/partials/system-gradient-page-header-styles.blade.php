@@ -1,39 +1,42 @@
 <style>
     .fi-page-header-main-ctn > header.fi-header {
         align-items: center;
-        gap: 1rem 1.5rem;
+        gap: 0.85rem 1.25rem;
         width: 100%;
-        padding: 1.25rem 1.5rem;
-        border: 1px solid #3b82f6;
-        border-radius: 0.75rem;
-        background: linear-gradient(110deg, #1257b8, #173c70 68%, #102a50);
+        padding: 0.95rem 1.25rem;
+        border: 1px solid rgba(59, 130, 246, 0.45);
+        border-radius: 12px;
+        background: linear-gradient(110deg, #1257b8 0%, #173c70 64%, #0f172a 100%);
+        box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
         color: #fff;
     }
 
     .fi-page-header-main-ctn > header.fi-header .fi-header-heading {
         color: #fff !important;
-        font-size: 1.65rem;
+        font-size: 1.35rem;
         font-weight: 800;
         line-height: 1.2;
-        letter-spacing: 0;
+        letter-spacing: -0.015em;
     }
 
     .fi-page-header-main-ctn > header.fi-header .fi-header-heading::before {
         display: block;
-        margin-bottom: 0.25rem;
-        color: #d9f722;
+        margin-bottom: 0.2rem;
+        color: #93c5fd;
         content: "ANALYTICS & REPORTS";
-        font-size: 0.7rem;
+        font-size: 0.66rem;
         font-weight: 800;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
         line-height: 1.2;
     }
 
     .fi-page-header-main-ctn > header.fi-header .fi-header-subheading {
         max-width: 52rem;
-        margin-top: 0.35rem;
-        color: #e0ecff !important;
-        font-size: 0.9rem;
-        line-height: 1.4;
+        margin-top: 0.2rem;
+        color: #cbd5e1 !important;
+        font-size: 0.78rem;
+        line-height: 1.35;
     }
 
     .fi-page-header-main-ctn > header.fi-header .fi-breadcrumbs,

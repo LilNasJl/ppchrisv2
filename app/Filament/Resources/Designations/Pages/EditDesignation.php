@@ -12,6 +12,8 @@ class EditDesignation extends EditRecord
 {
     protected static string $resource = DesignationResource::class;
 
+    protected string $view = 'filament.pages.slate-resource-record';
+
     protected function getHeaderActions(): array
     {
         return [

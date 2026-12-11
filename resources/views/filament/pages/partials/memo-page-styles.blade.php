@@ -1,4 +1,5 @@
 @include('filament.pages.partials.compact-management-table-styles')
+@include('filament.pages.partials.payroll-slate-theme-styles')
 
 <style>
     .fi-page-header-main-ctn > header.fi-header,
@@ -17,39 +18,43 @@
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 1rem 1.5rem;
-        padding: 1.1rem 1.5rem;
-        border: 1px solid #3b82f6;
-        border-radius: 0.75rem;
-        background: linear-gradient(110deg, #1257b8, #173c70 68%, #102a50);
+        gap: 0.85rem 1.25rem;
+        padding: 0.95rem 1.25rem;
+        border: 1px solid rgba(59, 130, 246, 0.45);
+        border-radius: 12px;
+        background: linear-gradient(110deg, #1257b8 0%, #173c70 64%, #0f172a 100%);
+        box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
         color: #fff;
     }
 
     .memo-header-copy {
         display: grid;
-        gap: 0.25rem;
+        gap: 0.18rem;
         min-width: 0;
     }
 
     .memo-eyebrow {
         margin: 0;
-        color: #d9f722;
-        font-size: 0.7rem;
+        color: #93c5fd;
+        font-size: 0.66rem;
         font-weight: 800;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
     }
 
     .memo-title {
         margin: 0;
         color: #fff;
-        font-size: 1.55rem;
+        font-size: 1.35rem;
         font-weight: 800;
+        letter-spacing: -0.015em;
         line-height: 1.2;
     }
 
     .memo-subtitle {
         margin: 0;
-        color: #e0ecff;
-        font-size: 0.88rem;
+        color: #cbd5e1;
+        font-size: 0.78rem;
         line-height: 1.35;
     }
 
@@ -99,16 +104,7 @@
     }
 
     .memo-content .fi-ta-header-cell {
-        padding: 0.45rem 0.65rem !important;
-    }
-
-    .dark .memo-content .fi-ta-header-cell {
-        background: #070b12 !important;
-        border-bottom-color: #1e293b !important;
-    }
-
-    .dark .memo-content .fi-ta-header-cell-label {
-        color: #93c5fd !important;
+        padding: 0.5rem 0.75rem !important;
     }
 
     .memo-content .fi-ta-text {

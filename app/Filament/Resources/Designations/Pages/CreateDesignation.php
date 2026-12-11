@@ -8,4 +8,6 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateDesignation extends CreateRecord
 {
     protected static string $resource = DesignationResource::class;
+
+    protected string $view = 'filament.pages.slate-resource-record';
 }

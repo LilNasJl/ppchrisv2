@@ -14,16 +14,24 @@
             display: none !important;
         }
 
+        .thirteenth-page {
+            display: grid;
+            gap: 0.85rem;
+            min-width: 0;
+        }
+
+        /* ── Hero Header ── */
         .thirteenth-header {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem 1.5rem;
-            padding: 1.1rem 1.4rem;
-            border: 1px solid #3b82f6;
-            border-radius: 0.75rem;
-            background: linear-gradient(110deg, #1257b8, #173c70 68%, #102a50);
+            gap: 0.85rem 1.25rem;
+            padding: 0.95rem 1.25rem;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            border-radius: 12px;
+            background: linear-gradient(110deg, #1257b8 0%, #173c70 64%, #0f172a 100%);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
             color: #ffffff;
         }
 
@@ -31,111 +39,411 @@
             display: flex;
             min-width: 0;
             flex-direction: column;
-            gap: 0.25rem;
+            gap: 0.18rem;
         }
 
         .thirteenth-header-eyebrow {
             margin: 0;
-            color: #d9f722;
-            font-size: 0.7rem;
+            color: #93c5fd;
+            font-size: 0.66rem;
             font-weight: 800;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
             line-height: 1.2;
         }
 
         .thirteenth-header-title {
             margin: 0;
             color: #ffffff;
-            font-size: 1.55rem;
+            font-size: 1.35rem;
             font-weight: 800;
+            letter-spacing: -0.015em;
             line-height: 1.2;
         }
 
         .thirteenth-header-subtitle {
             margin: 0;
-            color: #e0ecff;
-            font-size: 0.88rem;
-            line-height: 1.4;
+            color: #cbd5e1;
+            font-size: 0.78rem;
+            line-height: 1.35;
         }
 
         .thirteenth-header-actions {
-            flex: 1 1 360px;
+            flex: 1 1 320px;
             min-width: 0;
         }
 
         .thirteenth-header-actions > div {
             justify-content: flex-end;
+            gap: 0.5rem !important;
         }
 
         .thirteenth-header-actions .fi-btn {
-            min-height: 2.3rem;
-            border-radius: 0.45rem;
-            font-size: 0.78rem;
+            min-height: 2.15rem;
+            border-radius: 8px;
+            font-size: 0.76rem;
             font-weight: 700;
         }
 
-        .thirteenth-page { display: grid; gap: 16px; }
+        /* ── Filters Card ── */
         .thirteenth-filters {
-            background: linear-gradient(135deg, rgba(37, 99, 235, .08), rgba(14, 165, 233, .04));
-            border: 1px solid rgba(59, 130, 246, .24);
-            border-radius: 8px;
-            padding: 16px;
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%);
+            border: 1px solid #1e293b;
+            border-top: 3px solid #2563eb;
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
+            box-shadow: 0 4px 14px -4px rgba(2, 6, 23, 0.4);
         }
-        .thirteenth-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .thirteenth-filters .fi-fo-field-wrp-label span {
+            color: #cbd5e1 !important;
+            font-size: 0.74rem !important;
+            font-weight: 650 !important;
+        }
+
+        .thirteenth-filters .fi-input-wrp {
+            background: #132038 !important;
+            border: 1px solid #233554 !important;
+            border-radius: 8px !important;
+        }
+
+        .thirteenth-filters .fi-input-wrp:focus-within {
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+        }
+
+        .thirteenth-filters .fi-select-input,
+        .thirteenth-filters input,
+        .thirteenth-filters select {
+            color: #f8fafc !important;
+            font-size: 0.82rem !important;
+        }
+
+        /* ── Controls & Basis Strip ── */
+        .thirteenth-controls-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem 1rem;
+        }
+
+        .thirteenth-tabs {
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 0.25rem;
+            padding: 0.25rem;
+            background: #132038;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+        }
+
         .thirteenth-tab {
-            align-items: center; background: transparent; border: 1px solid rgba(59, 130, 246, .3);
-            border-radius: 6px; color: rgb(37, 99, 235); cursor: pointer; display: inline-flex;
-            font-size: 13px; font-weight: 700; gap: 6px; padding: 8px 12px;
+            align-items: center;
+            background: transparent;
+            border: 0;
+            border-radius: 7px;
+            color: #94a3b8;
+            cursor: pointer;
+            display: inline-flex;
+            font-size: 0.76rem;
+            font-weight: 700;
+            gap: 6px;
+            padding: 0.4rem 0.85rem;
+            transition: all 0.14s ease;
         }
-        .thirteenth-tab.active { background: rgb(37, 99, 235); border-color: rgb(37, 99, 235); color: #fff; }
-        .thirteenth-metrics { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+        .thirteenth-tab:hover {
+            color: #f8fafc;
+            background: rgba(59, 130, 246, 0.12);
+        }
+
+        .thirteenth-tab.active {
+            background: #2563eb;
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+        }
+
+        .thirteenth-basis-pills {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .thirteenth-basis-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.3rem 0.65rem;
+            border-radius: 999px;
+            background: #132038;
+            border: 1px solid #233554;
+            color: #cbd5e1;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+
+        .thirteenth-basis-pill strong {
+            color: #93c5fd;
+            font-weight: 700;
+        }
+
+        /* ── Warning Banner ── */
+        .thirteenth-warning {
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            border-left: 3.5px solid #f59e0b;
+            border-radius: 8px;
+            color: #fde68a;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 0.65rem 0.9rem;
+        }
+
+        /* ── KPI Summary Cards ── */
+        .thirteenth-metrics {
+            display: grid;
+            gap: 0.75rem;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
         .thirteenth-metric {
-            background: var(--gray-50); border: 1px solid rgba(59, 130, 246, .18); border-radius: 8px; padding: 14px;
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%);
+            border: 1px solid #1e293b;
+            border-left: 3.5px solid #3b82f6;
+            border-radius: 10px;
+            padding: 0.85rem 1rem;
+            box-shadow: 0 2px 10px -3px rgba(2, 6, 23, 0.4);
+            transition: transform 0.14s ease, border-color 0.14s ease;
         }
-        .dark .thirteenth-metric { background: rgba(30, 41, 59, .65); }
-        .thirteenth-metric span { color: rgb(100, 116, 139); display: block; font-size: 12px; font-weight: 600; }
-        .dark .thirteenth-metric span { color: rgb(148, 163, 184); }
-        .thirteenth-metric strong { color: rgb(29, 78, 216); display: block; font-size: 20px; margin-top: 4px; }
-        .dark .thirteenth-metric strong { color: rgb(96, 165, 250); }
-        .thirteenth-table-wrap { border: 1px solid rgba(59, 130, 246, .2); border-radius: 8px; overflow-x: auto; }
-        .thirteenth-table { border-collapse: collapse; font-size: 12px; min-width: 1750px; width: 100%; }
-        .thirteenth-table.summary { min-width: 900px; }
-        .thirteenth-table th, .thirteenth-table td { border-bottom: 1px solid rgba(148, 163, 184, .22); padding: 7px 8px; white-space: nowrap; }
-        .thirteenth-table th { background: rgb(239, 246, 255); color: rgb(30, 64, 175); font-weight: 800; text-align: center; }
-        .dark .thirteenth-table th { background: rgb(30, 58, 138); color: rgb(239, 246, 255); }
-        .thirteenth-table th.period-locked { background: rgb(220, 252, 231); color: rgb(21, 128, 61); }
-        .thirteenth-table th.period-open { background: rgb(255, 247, 237); color: rgb(194, 65, 12); }
-        .thirteenth-table th.period-missing { background: rgb(241, 245, 249); color: rgb(100, 116, 139); }
-        .dark .thirteenth-table th.period-locked { background: rgba(22, 101, 52, .45); color: rgb(187, 247, 208); }
-        .dark .thirteenth-table th.period-open { background: rgba(154, 52, 18, .4); color: rgb(254, 215, 170); }
-        .dark .thirteenth-table th.period-missing { background: rgb(30, 41, 59); color: rgb(148, 163, 184); }
-        .period-heading { display: block; font-size: 11px; font-weight: 800; }
-        .period-state { display: block; font-size: 9px; font-weight: 700; margin-top: 2px; }
-        .thirteenth-table td.period-unavailable { color: rgb(148, 163, 184); }
-        .thirteenth-table tbody tr:nth-child(even) { background: rgba(219, 234, 254, .24); }
-        .dark .thirteenth-table tbody tr:nth-child(even) { background: rgba(30, 64, 175, .12); }
-        .thirteenth-table tbody tr:hover { background: rgba(147, 197, 253, .2); }
-        .thirteenth-table td.numeric { font-variant-numeric: tabular-nums; text-align: right; }
-        .thirteenth-table tfoot td { background: rgb(239, 246, 255); color: rgb(15, 23, 42); font-weight: 800; }
-        .dark .thirteenth-table tfoot td { background: rgb(30, 41, 59); color: #f8fafc; }
-        .release-badge { border-radius: 999px; display: inline-flex; font-size: 11px; font-weight: 700; padding: 3px 8px; }
-        .release-badge.released { background: rgb(220, 252, 231); color: rgb(21, 128, 61); }
-        .release-badge.pending { background: rgb(254, 249, 195); color: rgb(161, 98, 7); }
-        .release-badge.partial { background: rgb(219, 234, 254); color: rgb(29, 78, 216); }
-        .thirteenth-empty { color: rgb(100, 116, 139); padding: 28px !important; text-align: center; }
-        .thirteenth-note { color: rgb(71, 85, 105); font-size: 12px; margin: 0; }
-        .dark .thirteenth-note { color: rgb(203, 213, 225); }
-        .thirteenth-warning { background: rgb(255, 247, 237); border: 1px solid rgb(253, 186, 116); border-radius: 6px; color: rgb(154, 52, 18); font-size: 12px; font-weight: 600; padding: 10px 12px; }
-        .dark .thirteenth-warning { background: rgba(124, 45, 18, .2); border-color: rgb(194, 65, 12); color: rgb(254, 215, 170); }
-        @media (max-width: 900px) {
-            .thirteenth-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+        .thirteenth-metric:hover {
+            transform: translateY(-1px);
+            border-color: rgba(59, 130, 246, 0.4);
         }
+
+        .thirteenth-metric.entitlement {
+            border-left-color: #10b981;
+        }
+
+        .thirteenth-metric.paid {
+            border-left-color: #38bdf8;
+        }
+
+        .thirteenth-metric.balance {
+            border-left-color: #f59e0b;
+        }
+
+        .thirteenth-metric span {
+            color: #94a3b8;
+            display: block;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .thirteenth-metric strong {
+            color: #f8fafc;
+            display: block;
+            font-size: 1.25rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            margin-top: 0.2rem;
+            line-height: 1.2;
+        }
+
+        .thirteenth-metric.entitlement strong {
+            color: #34d399;
+        }
+
+        .thirteenth-metric.paid strong {
+            color: #7dd3fc;
+        }
+
+        .thirteenth-metric.balance strong {
+            color: #fbbf24;
+        }
+
+        /* ── Table Container & Data Table ── */
+        .thirteenth-table-wrap {
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            border-top: 3px solid #2563eb;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
+            overflow-x: auto;
+        }
+
+        .thirteenth-table {
+            border-collapse: collapse;
+            font-size: 0.75rem;
+            min-width: 1650px;
+            width: 100%;
+            color: #e2e8f0;
+        }
+
+        .thirteenth-table.summary {
+            min-width: 820px;
+        }
+
+        .thirteenth-table th,
+        .thirteenth-table td {
+            border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+            padding: 0.55rem 0.65rem;
+            white-space: nowrap;
+        }
+
+        .thirteenth-table th {
+            background: #16243d;
+            border-bottom: 1px solid #233554;
+            color: #93c5fd;
+            font-size: 0.69rem;
+            font-weight: 750;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .thirteenth-table th.period-locked {
+            background: rgba(16, 185, 129, 0.14);
+            color: #6ee7b7;
+        }
+
+        .thirteenth-table th.period-open {
+            background: rgba(245, 158, 11, 0.14);
+            color: #fcd34d;
+        }
+
+        .thirteenth-table th.period-missing {
+            background: #132038;
+            color: #64748b;
+        }
+
+        .period-heading {
+            display: block;
+            font-size: 0.69rem;
+            font-weight: 800;
+        }
+
+        .period-state {
+            display: block;
+            font-size: 0.6rem;
+            font-weight: 700;
+            margin-top: 2px;
+            opacity: 0.9;
+        }
+
+        .thirteenth-table tbody tr {
+            background: #0f172a;
+            transition: background 0.12s ease;
+        }
+
+        .thirteenth-table tbody tr:nth-child(even) {
+            background: #121d33;
+        }
+
+        .thirteenth-table tbody tr:hover {
+            background: rgba(37, 99, 235, 0.14);
+        }
+
+        .thirteenth-table td.period-unavailable {
+            color: #475569;
+        }
+
+        .thirteenth-table td.numeric {
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+            font-weight: 600;
+        }
+
+        .thirteenth-table tfoot td {
+            background: #132038;
+            border-top: 1px solid #233554;
+            color: #f8fafc;
+            font-weight: 800;
+        }
+
+        .release-badge {
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 2px 9px;
+            border: 1px solid transparent;
+        }
+
+        .release-badge.released {
+            background: rgba(16, 185, 129, 0.16);
+            border-color: rgba(52, 211, 153, 0.35);
+            color: #6ee7b7;
+        }
+
+        .release-badge.pending {
+            background: rgba(245, 158, 11, 0.16);
+            border-color: rgba(251, 191, 36, 0.35);
+            color: #fcd34d;
+        }
+
+        .release-badge.partial {
+            background: rgba(59, 130, 246, 0.18);
+            border-color: rgba(96, 165, 250, 0.4);
+            color: #93c5fd;
+        }
+
+        .thirteenth-history-details {
+            margin-top: 4px;
+            font-size: 0.68rem;
+            color: #94a3b8;
+        }
+
+        .thirteenth-history-details summary {
+            cursor: pointer;
+            color: #93c5fd;
+            font-weight: 650;
+        }
+
+        .thirteenth-history-item {
+            margin-top: 2px;
+            color: #cbd5e1;
+        }
+
+        .thirteenth-empty {
+            color: #94a3b8;
+            padding: 32px !important;
+            text-align: center;
+            font-size: 0.82rem;
+        }
+
+        @media (max-width: 960px) {
+            .thirteenth-metrics {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
         @media (max-width: 640px) {
-            .thirteenth-header { align-items: stretch; padding: 1rem; }
-            .thirteenth-header-title { font-size: 1.35rem; }
-            .thirteenth-header-actions { flex-basis: 100%; }
-            .thirteenth-header-actions > div { justify-content: flex-start; }
+            .thirteenth-header {
+                align-items: stretch;
+                padding: 0.9rem 1rem;
+            }
+            .thirteenth-header-title {
+                font-size: 1.2rem;
+            }
+            .thirteenth-header-actions {
+                flex-basis: 100%;
+            }
+            .thirteenth-header-actions > div {
+                justify-content: flex-start;
+            }
         }
-        @media (max-width: 520px) { .thirteenth-metrics { grid-template-columns: 1fr 1fr; } }
+
+        @media (max-width: 480px) {
+            .thirteenth-metrics {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 
     <div class="thirteenth-page">
@@ -143,7 +451,7 @@
             <div class="thirteenth-header-copy">
                 <p class="thirteenth-header-eyebrow">COMPENSATION &amp; BENEFITS</p>
                 <h1 class="thirteenth-header-title" id="thirteenth-header-title">13th Month Pay</h1>
-                <p class="thirteenth-header-subtitle">13th Month Payouts</p>
+                <p class="thirteenth-header-subtitle">Annual accrual and payout tracking by payroll period</p>
             </div>
             <div class="thirteenth-header-actions">
                 <x-filament::actions :actions="$this->getCachedHeaderActions()" />
@@ -154,19 +462,25 @@
             {{ $this->form }}
         </section>
 
-        <div class="thirteenth-tabs">
-            <button type="button" class="thirteenth-tab {{ $this->view_mode === 'details' ? 'active' : '' }}" wire:click="showDetails">
-                Employee Details
-            </button>
-            <button type="button" class="thirteenth-tab {{ $this->view_mode === 'summary' ? 'active' : '' }}" wire:click="showSummary">
-                Summary
-            </button>
+        <div class="thirteenth-controls-bar">
+            <div class="thirteenth-tabs">
+                <button type="button" class="thirteenth-tab {{ $this->view_mode === 'details' ? 'active' : '' }}" wire:click="showDetails">
+                    Employee Details
+                </button>
+                <button type="button" class="thirteenth-tab {{ $this->view_mode === 'summary' ? 'active' : '' }}" wire:click="showSummary">
+                    Branch Summary
+                </button>
+            </div>
+
+            <div class="thirteenth-basis-pills">
+                <span class="thirteenth-basis-pill"><strong>Scope:</strong> {{ $this->periodLabel }}</span>
+                <span class="thirteenth-basis-pill"><strong>Formula:</strong> Locked Pay ÷ {{ $this->divisor }}</span>
+                <span class="thirteenth-basis-pill"><strong>Open/Missing Slots:</strong> {{ collect($periodColumns)->where('status', 'Not Created')->count() }}</span>
+            </div>
         </div>
 
-        <p class="thirteenth-note">{{ $this->periodLabel }} · Locked payroll basis · Entitlement ÷ {{ $this->divisor }} · Previously paid: {{ $money($releasedTotal) }}</p>
-        <p class="thirteenth-note">Payroll payout-date basis · Branch: latest payroll assignment · Missing payroll slots: {{ collect($periodColumns)->where('status', 'Not Created')->count() }}</p>
         @if ($rows->sum('overpaid_amount') > 0)
-            <div class="thirteenth-warning">Payments above selected accrual: {{ $money($rows->sum('overpaid_amount')) }}. Existing payments are preserved for reconciliation.</div>
+            <div class="thirteenth-warning">Payments above selected accrual: ₱{{ $money($rows->sum('overpaid_amount')) }}. Existing payments are preserved for reconciliation.</div>
         @endif
 
         @if ($this->releaseConflict)
@@ -175,9 +489,9 @@
 
         <section class="thirteenth-metrics" wire:key="thirteenth-metrics-{{ $this->results_version }}">
             <div class="thirteenth-metric"><span>Employees</span><strong>{{ $rows->count() }}</strong></div>
-            <div class="thirteenth-metric"><span>Accrued Entitlement</span><strong>{{ $money($rows->sum('calculated_amount')) }}</strong></div>
-            <div class="thirteenth-metric"><span>Previously Paid</span><strong>{{ $money($releasedTotal) }}</strong></div>
-            <div class="thirteenth-metric"><span>Remaining Balance</span><strong>{{ $money($pendingTotal) }}</strong></div>
+            <div class="thirteenth-metric entitlement"><span>Accrued Entitlement</span><strong>₱{{ $money($rows->sum('calculated_amount')) }}</strong></div>
+            <div class="thirteenth-metric paid"><span>Previously Paid</span><strong>₱{{ $money($releasedTotal) }}</strong></div>
+            <div class="thirteenth-metric balance"><span>Remaining Balance</span><strong>₱{{ $money($pendingTotal) }}</strong></div>
         </section>
 
         @if ($this->view_mode === 'summary')
@@ -237,7 +551,7 @@
                                 <td class="numeric">{{ $money($row['released_amount']) }}</td><td class="numeric">{{ $money($row['pending_amount']) }}</td>
                                 <td><span class="release-badge {{ $row['released'] ? 'released' : ($row['partially_released'] ? 'partial' : 'pending') }}">{{ $row['release_status'] }}</span>
                                     @if ($row['release_history'])
-                                        <details><summary>Payment History</summary>@foreach ($row['release_history'] as $payment)<div>{{ $payment['segment'] }} · {{ $money($payment['amount']) }} · {{ $payment['date'] }}</div>@endforeach</details>
+                                        <details class="thirteenth-history-details"><summary>Payment History</summary>@foreach ($row['release_history'] as $payment)<div class="thirteenth-history-item">{{ $payment['segment'] }} · ₱{{ $money($payment['amount']) }} · {{ $payment['date'] }}</div>@endforeach</details>
                                     @endif
                                 </td>
                             </tr>

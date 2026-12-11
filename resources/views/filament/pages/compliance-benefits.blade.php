@@ -29,11 +29,12 @@
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem 1.5rem;
-            padding: 1.1rem 1.5rem;
-            border-radius: 0.75rem;
-            border: 1px solid #3b82f6;
-            background: linear-gradient(110deg, #1257b8, #173c70 68%, #102a50);
+            gap: 0.85rem 1.25rem;
+            padding: 0.95rem 1.25rem;
+            border-radius: 12px;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            background: linear-gradient(110deg, #1257b8 0%, #173c70 64%, #0f172a 100%);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
             color: #ffffff;
             overflow: hidden;
         }
@@ -42,47 +43,37 @@
             content: none;
         }
 
-        .dark .dtr-topbar {
-            border-color: #3b82f6;
-            background: linear-gradient(110deg, #1257b8, #173c70 68%, #102a50);
-        }
-
         .dtr-topbar-copy {
             display: flex;
             flex-direction: column;
-            gap: 0.25rem;
+            gap: 0.18rem;
             min-width: 0;
         }
 
         .dtr-eyebrow {
             margin: 0;
-            color: #d9f722;
-            font-size: 0.7rem;
+            color: #93c5fd;
+            font-size: 0.66rem;
             font-weight: 800;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
             line-height: 1.2;
         }
 
         .dtr-title {
             margin: 0;
             color: #ffffff;
-            font-size: 1.65rem;
+            font-size: 1.35rem;
             font-weight: 800;
+            letter-spacing: -0.015em;
             line-height: 1.2;
-        }
-
-        .dark .dtr-title {
-            color: #ffffff;
         }
 
         .dtr-subtitle {
             margin: 0;
-            color: #e0ecff;
-            font-size: 0.9rem;
-            line-height: 1.4;
-        }
-
-        .dark .dtr-subtitle {
-            color: #e0ecff;
+            color: #cbd5e1;
+            font-size: 0.78rem;
+            line-height: 1.35;
         }
 
         .dtr-actions-row {
@@ -122,26 +113,15 @@
         }
 
         .dtr-btn.outline {
-            background: #ffffff;
-            color: rgb(51, 65, 85);
-            border-color: rgb(203, 213, 225);
-            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
+            background: #132038;
+            color: #cbd5e1;
+            border-color: #233554;
+            box-shadow: none;
         }
 
         .dtr-btn.outline:hover {
-            background: rgb(248, 250, 252);
-            border-color: rgb(148, 163, 184);
-            color: rgb(15, 23, 42);
-        }
-
-        .dark .dtr-btn.outline {
-            background: rgb(30, 41, 59);
-            color: rgb(226, 232, 240);
-            border-color: rgb(71, 85, 105);
-        }
-
-        .dark .dtr-btn.outline:hover {
-            background: rgb(51, 65, 85);
+            background: rgba(37, 99, 235, 0.22);
+            border-color: rgba(96, 165, 250, 0.5);
             color: #ffffff;
         }
 
@@ -157,43 +137,35 @@
             grid-template-columns: minmax(13rem, 1.15fr) minmax(12rem, 1fr) minmax(14rem, 1.45fr) auto;
             gap: 0.65rem;
             align-items: end;
-            padding: 0.75rem 1rem;
-            border-radius: 0.65rem;
-            border: 1px solid rgb(226, 232, 240);
-            background: #ffffff;
-            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
-        }
-
-        .dark .dtr-filter-card {
-            border-color: #1e293b;
-            background: #000000;
+            padding: 0.8rem 1rem;
+            border-radius: 12px;
+            border: 1px solid #1e293b;
+            border-top: 3px solid #2563eb;
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%);
+            box-shadow: 0 4px 14px -4px rgba(2, 6, 23, 0.4);
         }
 
         .dtr-field {
             display: flex;
             flex-direction: column;
-            gap: 0.2rem;
+            gap: 0.24rem;
         }
 
         .dtr-label {
             display: flex;
             align-items: center;
             gap: 0.25rem;
-            font-size: 0.675rem;
+            font-size: 0.68rem;
             font-weight: 700;
-            color: rgb(71, 85, 105);
+            color: #cbd5e1;
             text-transform: uppercase;
             letter-spacing: 0.03em;
-        }
-
-        .dark .dtr-label {
-            color: rgb(203, 213, 225);
         }
 
         .dtr-label-icon {
             width: 0.75rem;
             height: 0.75rem;
-            color: rgb(100, 116, 139);
+            color: #60a5fa;
         }
 
         .dtr-input,
@@ -201,33 +173,24 @@
             width: 100%;
             height: 2.15rem;
             padding: 0.25rem 0.55rem;
-            border-radius: 0.4rem;
-            border: 1px solid rgb(203, 213, 225);
-            background: #ffffff;
-            color: rgb(15, 23, 42);
+            border-radius: 8px;
+            border: 1px solid #233554;
+            background: #132038;
+            color: #f8fafc;
             font-size: 0.785rem;
             font-weight: 500;
             transition: all 120ms ease;
             outline: none;
         }
 
+        .dtr-input::placeholder {
+            color: #64748b;
+        }
+
         .dtr-input:focus,
         .dtr-select:focus {
             border-color: #3b82f6;
-            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.18);
-        }
-
-        .dark .dtr-input,
-        .dark .dtr-select {
-            border-color: #1e293b;
-            background: #000000;
-            color: #f8fafc;
-        }
-
-        .dark .dtr-input:focus,
-        .dark .dtr-select:focus {
-            border-color: #60a5fa;
-            box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.25);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
         }
 
         /* Thematic Stat Summary Cards */
@@ -375,46 +338,32 @@
 
         /* Modern Ultra-Compact Table Card */
         .table-card {
-            border-radius: 0.65rem;
-            border: 1px solid rgb(226, 232, 240);
-            background: #ffffff;
-            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
+            border-radius: 12px;
+            border: 1px solid #1e293b;
+            border-top: 3px solid #2563eb;
+            background: #0f172a;
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
             overflow: hidden;
-        }
-
-        .dark .table-card {
-            border-color: #1e293b;
-            background: #000000;
-            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
         }
 
         .table-card-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0.55rem 0.85rem;
-            background: rgb(248, 250, 252);
-            border-bottom: 1px solid rgb(226, 232, 240);
-        }
-
-        .dark .table-card-header {
-            background: #070b12;
-            border-bottom-color: #1e293b;
+            padding: 0.65rem 0.95rem;
+            background: #132038;
+            border-bottom: 1px solid #1e293b;
         }
 
         .table-card-title {
             display: flex;
             align-items: center;
-            gap: 0.35rem;
-            font-size: 0.725rem;
-            font-weight: 700;
-            color: rgb(51, 65, 85);
+            gap: 0.4rem;
+            font-size: 0.74rem;
+            font-weight: 750;
+            color: #93c5fd;
             text-transform: uppercase;
             letter-spacing: 0.03em;
-        }
-
-        .dark .table-card-title {
-            color: #93c5fd;
         }
 
         .table-wrapper {
@@ -444,60 +393,39 @@
             position: sticky;
             inset-block-start: 0;
             z-index: 5;
-            background: rgb(241, 245, 249);
-        }
-
-        .dark .dtr-table thead {
-            background: #070b12;
+            background: #16243d;
         }
 
         .dtr-table th,
         .dtr-table td {
-            padding: 0.34rem 0.58rem;
+            padding: 0.42rem 0.65rem;
             text-align: left;
-            border-bottom: 1px solid rgb(226, 232, 240);
+            border-bottom: 1px solid rgba(51, 65, 85, 0.55);
             vertical-align: middle;
             background: transparent;
         }
 
-        .dark .dtr-table th,
-        .dark .dtr-table td {
-            border-color: #161f2e;
-        }
-
         .dtr-table thead th {
-            font-size: 0.675rem;
-            font-weight: 700;
+            font-size: 0.68rem;
+            font-weight: 750;
             text-transform: uppercase;
             letter-spacing: 0.03em;
-            color: rgb(71, 85, 105);
-            border-bottom: 1px solid rgb(203, 213, 225);
+            color: #93c5fd;
+            border-bottom: 1px solid #233554;
             white-space: nowrap;
         }
 
-        .dark .dtr-table thead th {
-            color: #93c5fd;
-            border-bottom-color: #1e293b;
-        }
-
         .dtr-table tbody tr {
+            background: #0f172a;
             transition: background-color 100ms ease;
         }
 
         .dtr-table tbody tr:nth-child(even) {
-            background-color: rgba(248, 250, 252, 0.6);
-        }
-
-        .dark .dtr-table tbody tr:nth-child(even) {
-            background-color: #050811;
+            background-color: #121d33;
         }
 
         .dtr-table tbody tr:hover {
-            background-color: rgba(239, 246, 255, 0.75) !important;
-        }
-
-        .dark .dtr-table tbody tr:hover {
-            background-color: #0c1424 !important;
+            background-color: rgba(37, 99, 235, 0.14) !important;
         }
 
         /* Compact Index Column */
@@ -556,61 +484,43 @@
         .emp-name {
             font-size: 0.775rem;
             font-weight: 700;
-            color: rgb(15, 23, 42);
+            color: #f8fafc;
             line-height: 1.15;
             white-space: nowrap;
         }
 
-        .dark .emp-name {
-            color: #f8fafc;
-        }
-
         .emp-meta {
             font-size: 0.65rem;
-            color: rgb(100, 116, 139);
+            color: #94a3b8;
             white-space: nowrap;
-        }
-
-        .dark .emp-meta {
-            color: rgb(148, 163, 184);
         }
 
         /* Compact Column Badges & Pills */
         .dtr-badge-code {
             display: inline-flex;
             align-items: center;
-            padding: 0.12rem 0.38rem;
-            border-radius: 0.3rem;
+            padding: 0.14rem 0.42rem;
+            border-radius: 6px;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: 0.685rem;
             font-weight: 700;
-            background: rgb(241, 245, 249);
-            color: rgb(51, 65, 85);
-            border: 1px solid rgb(226, 232, 240);
+            background: #132038;
+            color: #e2e8f0;
+            border: 1px solid #233554;
             white-space: nowrap;
-        }
-
-        .dark .dtr-badge-code {
-            background: rgb(30, 41, 59);
-            color: rgb(226, 232, 240);
-            border-color: rgb(51, 65, 85);
         }
 
         .dtr-text-plain {
             font-size: 0.765rem;
-            color: rgb(51, 65, 85);
+            color: #e2e8f0;
             white-space: nowrap;
-        }
-
-        .dark .dtr-text-plain {
-            color: rgb(226, 232, 240);
         }
 
         .dtr-pill {
             display: inline-flex;
             align-items: center;
             gap: 0.2rem;
-            padding: 0.12rem 0.45rem;
+            padding: 0.14rem 0.48rem;
             border-radius: 9999px;
             font-size: 0.685rem;
             font-weight: 700;
@@ -618,63 +528,35 @@
         }
 
         .dtr-pill.success {
-            background: rgb(236, 253, 245);
-            color: rgb(4, 120, 87);
-            border: 1px solid rgb(167, 243, 208);
-        }
-
-        .dark .dtr-pill.success {
-            background: rgba(4, 120, 87, 0.2);
-            color: rgb(110, 231, 183);
-            border-color: rgba(4, 120, 87, 0.4);
+            background: rgba(16, 185, 129, 0.16);
+            color: #6ee7b7;
+            border: 1px solid rgba(52, 211, 153, 0.35);
         }
 
         .dtr-pill.warning {
-            background: rgb(254, 243, 199);
-            color: rgb(180, 83, 9);
-            border: 1px solid rgb(253, 230, 138);
-        }
-
-        .dark .dtr-pill.warning {
-            background: rgba(180, 83, 9, 0.2);
-            color: rgb(252, 211, 77);
-            border-color: rgba(180, 83, 9, 0.4);
+            background: rgba(245, 158, 11, 0.16);
+            color: #fcd34d;
+            border: 1px solid rgba(251, 191, 36, 0.35);
         }
 
         .dtr-pill.total {
-            background: rgb(219, 234, 254);
-            color: rgb(30, 64, 175);
-            border: 1px solid rgb(147, 197, 253);
+            background: rgba(59, 130, 246, 0.2);
+            color: #bfdbfe;
+            border: 1px solid rgba(96, 165, 250, 0.45);
             font-weight: 800;
         }
 
-        .dark .dtr-pill.total {
-            background: rgba(59, 130, 246, 0.25);
-            color: rgb(191, 219, 254);
-            border-color: rgba(96, 165, 250, 0.5);
-        }
-
         .dtr-pill.neutral {
-            background: rgb(241, 245, 249);
-            color: rgb(100, 116, 139);
-            border: 1px solid rgb(226, 232, 240);
-        }
-
-        .dark .dtr-pill.neutral {
-            background: rgb(30, 41, 59);
-            color: rgb(148, 163, 184);
-            border-color: rgb(51, 65, 85);
+            background: #132038;
+            color: #94a3b8;
+            border: 1px solid #233554;
         }
 
         .dtr-hours-sub {
             display: inline-block;
             font-size: 0.65rem;
-            color: rgb(100, 116, 139);
+            color: #94a3b8;
             margin-left: 0.2rem;
-        }
-
-        .dark .dtr-hours-sub {
-            color: rgb(148, 163, 184);
         }
 
         /* Horizontal Action Buttons inside Table Cell */
@@ -754,10 +636,10 @@
         {{-- Topbar Header --}}
         <header class="dtr-topbar">
             <div class="dtr-topbar-copy">
-                <p class="dtr-eyebrow">WORKFORCE RECORDS</p>
+                <p class="dtr-eyebrow">COMPENSATION &amp; BENEFITS</p>
                 <h2 class="dtr-title">Benefits &amp; Company Deduction Management</h2>
                 <p class="dtr-subtitle">
-                    Configure employee government remittances, company deductions, and custom benefit schedules with instant branch and employee filtering.
+                    Government remittances &amp; company deductions by employee
                 </p>
             </div>
 
@@ -960,10 +842,10 @@
                             <tr>
                                 <td colspan="9" style="text-align: center; padding: 2.25rem 1rem;">
                                     <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem;">
-                                        <div style="width: 2.25rem; height: 2.25rem; border-radius: 9999px; background: rgb(241, 245, 249); display: flex; align-items: center; justify-content: center; color: rgb(100, 116, 139);">
+                                        <div style="width: 2.25rem; height: 2.25rem; border-radius: 9999px; background: #132038; border: 1px solid #233554; display: flex; align-items: center; justify-content: center; color: #93c5fd;">
                                             <x-filament::icon icon="heroicon-o-magnifying-glass" class="w-4 h-4" />
                                         </div>
-                                        <div style="font-size: 0.825rem; font-weight: 700; color: rgb(15, 23, 42);">No matching employees found</div>
+                                        <div style="font-size: 0.825rem; font-weight: 700; color: #f8fafc;">No matching employees found</div>
                                         <div class="dtr-subtitle" style="max-width: 20rem; font-size: 0.725rem;">
                                             Try adjusting your search terms, changing the branch filter, or selecting a different department.
                                         </div>

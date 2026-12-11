@@ -5,7 +5,7 @@
         @include('filament.pages.partials.memo-page-header', [
             'eyebrow' => 'EMPLOYEE REQUESTS',
             'title' => 'Leave Tracking',
-            'subtitle' => 'Review leave requests, follow approval progress, and manage employee leave history.',
+            'subtitle' => 'Leave requests, approval progress & history',
         ])
 
         <div class="memo-content leave-content">

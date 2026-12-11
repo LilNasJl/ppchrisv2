@@ -6,7 +6,7 @@
 
         .db-mgmt-container {
             display: grid;
-            gap: 1.25rem;
+            gap: 0.85rem;
             width: 100%;
         }
 
@@ -15,28 +15,28 @@
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem 1.5rem;
-            padding: 1.25rem 1.5rem;
-            border: 1px solid #3b82f6;
-            border-radius: 0.75rem;
-            background: linear-gradient(110deg, #1257b8, #173c70 68%, #102a50);
+            gap: 0.85rem 1.25rem;
+            padding: 0.95rem 1.25rem;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            border-radius: 12px;
+            background: linear-gradient(110deg, #1257b8 0%, #173c70 64%, #0f172a 100%);
             color: #ffffff;
-            box-shadow: 0 4px 14px -2px rgba(18, 87, 184, 0.25);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
         }
 
         .db-mgmt-header-copy {
             display: flex;
             min-width: 0;
             flex-direction: column;
-            gap: 0.25rem;
+            gap: 0.18rem;
         }
 
         .db-mgmt-eyebrow {
             margin: 0;
-            color: #d9f722;
-            font-size: 0.7rem;
+            color: #93c5fd;
+            font-size: 0.66rem;
             font-weight: 800;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.07em;
             text-transform: uppercase;
             line-height: 1.2;
         }
@@ -44,16 +44,17 @@
         .db-mgmt-title {
             margin: 0;
             color: #ffffff;
-            font-size: 1.55rem;
+            font-size: 1.35rem;
             font-weight: 800;
+            letter-spacing: -0.015em;
             line-height: 1.2;
         }
 
         .db-mgmt-subtitle {
             margin: 0;
-            color: #bfdbfe;
-            font-size: 0.875rem;
-            line-height: 1.4;
+            color: #cbd5e1;
+            font-size: 0.78rem;
+            line-height: 1.35;
         }
 
         .db-mgmt-header-actions {
@@ -65,148 +66,113 @@
         .db-mgmt-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 1.25rem;
+            gap: 0.85rem;
         }
 
         .db-card {
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            background: #ffffff;
-            border: 1px solid rgba(226, 232, 240, 0.9);
-            border-radius: 0.75rem;
-            padding: 1.5rem;
-            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%);
+            border: 1px solid #1e293b;
+            border-top: 3px solid #2563eb;
+            border-radius: 12px;
+            padding: 1.25rem;
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
             transition: all 0.2s ease;
-        }
-
-        .dark .db-card {
-            background: rgb(24, 24, 27);
-            border-color: rgba(63, 63, 70, 0.6);
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
         }
 
         .db-card:hover {
             border-color: rgba(59, 130, 246, 0.5);
-            box-shadow: 0 4px 12px -2px rgba(59, 130, 246, 0.12);
         }
 
         .db-card-header {
             display: flex;
             align-items: flex-start;
-            gap: 1rem;
-            margin-bottom: 1.25rem;
+            gap: 0.85rem;
+            margin-bottom: 1rem;
         }
 
         .db-card-icon {
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 2.75rem;
-            height: 2.75rem;
-            border-radius: 0.625rem;
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 10px;
             flex-shrink: 0;
         }
 
         .db-card-icon svg {
-            width: 1.5rem;
-            height: 1.5rem;
+            width: 1.35rem;
+            height: 1.35rem;
         }
 
         .db-card-icon.blue {
-            background: rgba(37, 99, 235, 0.12);
-            color: #2563eb;
-        }
-
-        .dark .db-card-icon.blue {
-            background: rgba(37, 99, 235, 0.25);
+            background: rgba(37, 99, 235, 0.22);
             color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.3);
         }
 
         .db-card-icon.emerald {
-            background: rgba(16, 185, 129, 0.12);
-            color: #059669;
-        }
-
-        .dark .db-card-icon.emerald {
-            background: rgba(16, 185, 129, 0.25);
+            background: rgba(16, 185, 129, 0.2);
             color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.3);
         }
 
         .db-card-title-group {
             display: flex;
             flex-direction: column;
-            gap: 0.25rem;
+            gap: 0.2rem;
         }
 
         .db-card-title {
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: rgb(15, 23, 42);
+            font-size: 1.05rem;
+            font-weight: 750;
+            color: #f8fafc;
             margin: 0;
-        }
-
-        .dark .db-card-title {
-            color: rgb(244, 244, 245);
         }
 
         .db-card-desc {
-            font-size: 0.85rem;
-            color: rgb(100, 116, 139);
+            font-size: 0.8rem;
+            color: #94a3b8;
             margin: 0;
-            line-height: 1.45;
-        }
-
-        .dark .db-card-desc {
-            color: rgb(161, 161, 170);
+            line-height: 1.4;
         }
 
         .db-card-features {
             display: flex;
             flex-direction: column;
-            gap: 0.5rem;
-            margin-bottom: 1.5rem;
-            padding: 0.875rem;
-            background: rgb(248, 250, 252);
-            border-radius: 0.5rem;
-            border: 1px solid rgb(241, 245, 249);
-        }
-
-        .dark .db-card-features {
-            background: rgba(39, 39, 42, 0.5);
-            border-color: rgba(63, 63, 70, 0.4);
+            gap: 0.45rem;
+            margin-bottom: 1.15rem;
+            padding: 0.8rem 0.9rem;
+            background: #132038;
+            border-radius: 8px;
+            border: 1px solid #233554;
         }
 
         .db-feature-item {
             display: flex;
             align-items: center;
             gap: 0.5rem;
-            font-size: 0.8rem;
-            color: rgb(71, 85, 105);
-        }
-
-        .dark .db-feature-item {
-            color: rgb(212, 212, 216);
+            font-size: 0.78rem;
+            color: #cbd5e1;
         }
 
         .db-feature-item svg {
             width: 1rem;
             height: 1rem;
             flex-shrink: 0;
-            color: #10b981;
+            color: #34d399;
         }
 
         .db-card-actions {
             display: flex;
             flex-wrap: wrap;
-            gap: 0.75rem;
+            gap: 0.65rem;
             align-items: center;
-            padding-top: 1rem;
-            border-top: 1px solid rgba(226, 232, 240, 0.8);
-        }
-
-        .dark .db-card-actions {
-            border-top-color: rgba(63, 63, 70, 0.6);
+            padding-top: 0.9rem;
+            border-top: 1px solid #1e293b;
         }
 
         @media (max-width: 840px) {

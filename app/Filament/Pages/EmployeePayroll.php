@@ -17,6 +17,9 @@ use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Livewire\Attributes\On;
 use Override;
@@ -40,6 +43,12 @@ class EmployeePayroll extends Page implements HasForms
 
     public ?array $adjustments = [];
 
+    #[Override]
+    public function getMaxContentWidth(): Width|string|null
+    {
+        return Width::Full;
+    }
+
     public function mount(): void
     {
         $this->employeeId = Employee::resolvePublicId(request()->query('employeeId'));
@@ -57,231 +66,284 @@ class EmployeePayroll extends Page implements HasForms
     protected function getFormSchema(): array
     {
         $sys = fn (string $key, bool $isDays = false): string => $this->systemValueLabel($key, $isDays);
+        $earningBadge = fn (): ?string => $this->countActiveGroupOverrides([
+            'days_worked',
+            'allowance',
+            'overtime_amount',
+            'shift3_premium',
+            'regular_holiday',
+            'special_holiday',
+        ], 'salary_adjustment');
+        $deductionBadge = fn (): ?string => $this->countActiveGroupOverrides([
+            'late',
+            'undertime_amount',
+            'absent',
+            'halfday',
+            'uniform',
+            'other_deductions',
+        ], 'shortages');
+        $remittanceBadge = fn (): ?string => $this->countActiveGroupOverrides([
+            'sss_ee',
+            'sss_loan',
+            'hdmf_ee',
+            'hdmf_loan',
+            'phic_ee',
+        ]);
 
         return [
-            Section::make('Editable Payroll Calculation Values & Adjustments')
-                ->description('Modify any calculated value below to override the automatic DTR/master figure for this payroll period. Formulas for Gross Pay, Total Deductions, and Net Pay remain locked and recalculate automatically. Leave an override blank to use the automatic system value.')
+            Section::make('Adjustments & Overrides')
+                ->description(fn (): string => $this->isLocked()
+                    ? 'Period is locked. Overrides are read-only.'
+                    : 'Leave blank to use automatic calculation.')
+                ->icon(Heroicon::AdjustmentsHorizontal)
                 ->compact()
                 ->collapsible()
+                ->collapsed(fn (): bool => ! (bool) ($this->payrollRow['is_adjusted'] ?? false))
                 ->schema([
-                    TextInput::make('days_worked_override')
-                        ->label('Days Worked')
-                        ->numeric()
-                        ->minValue(0)
-                        ->maxValue(31)
-                        ->placeholder(fn (): string => $sys('days_worked', true))
-                        ->helperText(fn (): string => 'Auto: '.$sys('days_worked', true).' days')
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('days_worked_override', $state)),
+                    Tabs::make('AdjustmentCategories')
+                        ->contained(false)
+                        ->tabs([
+                            Tab::make('Earnings & Days')
+                                ->icon(Heroicon::PlusCircle)
+                                ->badge($earningBadge)
+                                ->badgeColor('warning')
+                                ->columns(4)
+                                ->schema([
+                                    TextInput::make('days_worked_override')
+                                        ->label('Days Worked')
+                                        ->suffix('days')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->maxValue(31)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('days_worked', true))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('days_worked_override', $state)),
 
-                    TextInput::make('salary_adjustment')
-                        ->label('Salary Adjustment (+)')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->default(0)
-                        ->helperText('Additional period earnings adjustment')
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('salary_adjustment', $state)),
+                                    TextInput::make('salary_adjustment')
+                                        ->label('Salary Adj. (+)')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->default(0)
+                                        ->placeholder('0.00')
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('salary_adjustment', $state)),
 
-                    TextInput::make('allowance_override')
-                        ->label('Allowance')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->placeholder(fn (): string => $sys('allowance'))
-                        ->helperText(fn (): string => 'Auto: ₱'.$sys('allowance'))
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('allowance_override', $state)),
+                                    TextInput::make('allowance_override')
+                                        ->label('Allowance')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('allowance'))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('allowance_override', $state)),
 
-                    TextInput::make('overtime_amount_override')
-                        ->label('Overtime Amount')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->placeholder(fn (): string => $sys('overtime_amount'))
-                        ->helperText(fn (): string => 'Auto: ₱'.$sys('overtime_amount'))
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('overtime_amount_override', $state)),
+                                    TextInput::make('overtime_amount_override')
+                                        ->label('Overtime Pay')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('overtime_amount'))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('overtime_amount_override', $state)),
 
-                    TextInput::make('shift3_override')
-                        ->label('Shift 3 Premium (10%)')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->placeholder(fn (): string => $sys('shift3_premium'))
-                        ->helperText(fn (): string => 'Auto: ₱'.$sys('shift3_premium'))
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('shift3_override', $state)),
+                                    TextInput::make('shift3_override')
+                                        ->label('Shift 3 (10%)')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('shift3_premium'))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('shift3_override', $state)),
 
-                    TextInput::make('regular_holiday_override')
-                        ->label('Regular Holiday Pay')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->placeholder(fn (): string => $sys('regular_holiday'))
-                        ->helperText(fn (): string => 'Auto: ₱'.$sys('regular_holiday'))
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('regular_holiday_override', $state)),
+                                    TextInput::make('regular_holiday_override')
+                                        ->label('Regular Holiday')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('regular_holiday'))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('regular_holiday_override', $state)),
 
-                    TextInput::make('special_holiday_override')
-                        ->label('Special Holiday Pay')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->placeholder(fn (): string => $sys('special_holiday'))
-                        ->helperText(fn (): string => 'Auto: ₱'.$sys('special_holiday'))
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('special_holiday_override', $state)),
+                                    TextInput::make('special_holiday_override')
+                                        ->label('Special Holiday')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('special_holiday'))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('special_holiday_override', $state)),
+                                ]),
 
-                    TextInput::make('late_override')
-                        ->label('Late Deduction')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->placeholder(fn (): string => $sys('late'))
-                        ->helperText(fn (): string => 'Auto: ₱'.$sys('late'))
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('late_override', $state)),
+                            Tab::make('Deductions')
+                                ->icon(Heroicon::MinusCircle)
+                                ->badge($deductionBadge)
+                                ->badgeColor('warning')
+                                ->columns(4)
+                                ->schema([
+                                    TextInput::make('late_override')
+                                        ->label('Late')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('late'))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('late_override', $state)),
 
-                    TextInput::make('undertime_amount_override')
-                        ->label('Undertime Deduction')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->placeholder(fn (): string => $sys('undertime_amount'))
-                        ->helperText(fn (): string => 'Auto: ₱'.$sys('undertime_amount'))
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('undertime_amount_override', $state)),
+                                    TextInput::make('undertime_amount_override')
+                                        ->label('Undertime')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('undertime_amount'))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('undertime_amount_override', $state)),
 
-                    TextInput::make('absent_override')
-                        ->label('Absent Deduction')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->placeholder(fn (): string => $sys('absent'))
-                        ->helperText(fn (): string => 'Auto: ₱'.$sys('absent'))
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('absent_override', $state)),
+                                    TextInput::make('absent_override')
+                                        ->label('Absent')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('absent'))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('absent_override', $state)),
 
-                    TextInput::make('halfday_override')
-                        ->label('Half-Day Deduction')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->placeholder(fn (): string => $sys('halfday'))
-                        ->helperText(fn (): string => 'Auto: ₱'.$sys('halfday'))
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('halfday_override', $state)),
+                                    TextInput::make('halfday_override')
+                                        ->label('Half-Day')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('halfday'))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('halfday_override', $state)),
 
-                    TextInput::make('shortages')
-                        ->label('Shortages (-)')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->default(0)
-                        ->helperText('Period shortage deduction')
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('shortages', $state)),
+                                    TextInput::make('shortages')
+                                        ->label('Shortages (-)')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->default(0)
+                                        ->placeholder('0.00')
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('shortages', $state)),
 
-                    TextInput::make('uniform_override')
-                        ->label('Uniform Deduction')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->placeholder(fn (): string => $sys('uniform'))
-                        ->helperText(fn (): string => 'Auto: ₱'.$sys('uniform'))
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('uniform_override', $state)),
+                                    TextInput::make('uniform_override')
+                                        ->label('Uniform')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('uniform'))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('uniform_override', $state)),
 
-                    TextInput::make('other_deductions_override')
-                        ->label('Other Deductions')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->placeholder(fn (): string => $sys('other_deductions'))
-                        ->helperText(fn (): string => 'Auto: ₱'.$sys('other_deductions'))
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('other_deductions_override', $state)),
+                                    TextInput::make('other_deductions_override')
+                                        ->label('Other Deductions')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('other_deductions'))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('other_deductions_override', $state)),
+                                ]),
 
-                    TextInput::make('sss_loan_override')
-                        ->label('SSS Loan')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->placeholder(fn (): string => $sys('sss_loan'))
-                        ->helperText(fn (): string => 'Auto: ₱'.$sys('sss_loan'))
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('sss_loan_override', $state)),
+                            Tab::make('Remittances & Note')
+                                ->icon(Heroicon::BuildingLibrary)
+                                ->badge($remittanceBadge)
+                                ->badgeColor('warning')
+                                ->columns(5)
+                                ->schema([
+                                    TextInput::make('sss_ee_override')
+                                        ->label('SSS EE')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('sss_ee'))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('sss_ee_override', $state)),
 
-                    TextInput::make('sss_ee_override')
-                        ->label('SSS EE')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->placeholder(fn (): string => $sys('sss_ee'))
-                        ->helperText(fn (): string => 'Auto: ₱'.$sys('sss_ee'))
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('sss_ee_override', $state)),
+                                    TextInput::make('sss_loan_override')
+                                        ->label('SSS Loan')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('sss_loan'))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('sss_loan_override', $state)),
 
-                    TextInput::make('hdmf_loan_override')
-                        ->label('HDMF Loan')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->placeholder(fn (): string => $sys('hdmf_loan'))
-                        ->helperText(fn (): string => 'Auto: ₱'.$sys('hdmf_loan'))
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('hdmf_loan_override', $state)),
+                                    TextInput::make('hdmf_ee_override')
+                                        ->label('HDMF EE')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('hdmf_ee'))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('hdmf_ee_override', $state)),
 
-                    TextInput::make('hdmf_ee_override')
-                        ->label('HDMF EE')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->placeholder(fn (): string => $sys('hdmf_ee'))
-                        ->helperText(fn (): string => 'Auto: ₱'.$sys('hdmf_ee'))
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('hdmf_ee_override', $state)),
+                                    TextInput::make('hdmf_loan_override')
+                                        ->label('HDMF Loan')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('hdmf_loan'))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('hdmf_loan_override', $state)),
 
-                    TextInput::make('phic_ee_override')
-                        ->label('PHIC EE')
-                        ->prefix('₱')
-                        ->numeric()
-                        ->minValue(0)
-                        ->placeholder(fn (): string => $sys('phic_ee'))
-                        ->helperText(fn (): string => 'Auto: ₱'.$sys('phic_ee'))
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('phic_ee_override', $state)),
+                                    TextInput::make('phic_ee_override')
+                                        ->label('PHIC EE')
+                                        ->prefix('₱')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder(fn (): string => 'Auto: '.$sys('phic_ee'))
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('phic_ee_override', $state)),
 
-                    TextInput::make('notes')
-                        ->label('Correction / Audit Reason')
-                        ->placeholder('Optional note explaining why values were adjusted...')
-                        ->live(onBlur: true)
-                        ->disabled(fn (): bool => $this->isLocked())
-                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('notes', $state)),
-                ])
-                ->columns(4),
+                                    TextInput::make('notes')
+                                        ->label('Audit Note')
+                                        ->placeholder('Optional reason for manual adjustment...')
+                                        ->columnSpanFull()
+                                        ->live(onBlur: true)
+                                        ->disabled(fn (): bool => $this->isLocked())
+                                        ->afterStateUpdated(fn (mixed $state) => $this->saveAdjustment('notes', $state)),
+                                ]),
+                        ]),
+                ]),
         ];
+    }
+
+    protected function countActiveGroupOverrides(array $overrideRowKeys, ?string $manualAmountKey = null): ?string
+    {
+        $row = $this->payrollRow;
+        if (! $row) {
+            return null;
+        }
+
+        $overridden = $row['overridden_fields'] ?? [];
+        $count = count(array_intersect($overrideRowKeys, $overridden));
+
+        if ($manualAmountKey && (float) ($row[$manualAmountKey] ?? 0) > 0) {
+            $count++;
+        }
+
+        return $count > 0 ? (string) $count : null;
     }
 
     protected function systemValueLabel(string $key, bool $isDays = false): string

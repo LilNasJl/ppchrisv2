@@ -15,7 +15,7 @@
 
         .ufc-page {
             display: grid;
-            gap: 1.25rem;
+            gap: 0.85rem;
             width: 100%;
         }
 
@@ -24,28 +24,28 @@
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem 1.5rem;
-            padding: 1.25rem 1.5rem;
-            border: 1px solid #3b82f6;
-            border-radius: 0.75rem;
-            background: linear-gradient(110deg, #1257b8, #173c70 68%, #102a50);
+            gap: 0.85rem 1.25rem;
+            padding: 0.95rem 1.25rem;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            border-radius: 12px;
+            background: linear-gradient(110deg, #1257b8 0%, #173c70 64%, #0f172a 100%);
             color: #ffffff;
-            box-shadow: 0 4px 14px -2px rgba(18, 87, 184, 0.25);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
         }
 
         .ufc-header-copy {
             display: flex;
             min-width: 0;
             flex-direction: column;
-            gap: 0.25rem;
+            gap: 0.18rem;
         }
 
         .ufc-eyebrow {
             margin: 0;
-            color: #d9f722;
-            font-size: 0.7rem;
+            color: #93c5fd;
+            font-size: 0.66rem;
             font-weight: 800;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.07em;
             text-transform: uppercase;
             line-height: 1.2;
         }
@@ -53,16 +53,17 @@
         .ufc-title {
             margin: 0;
             color: #ffffff;
-            font-size: 1.55rem;
+            font-size: 1.35rem;
             font-weight: 800;
+            letter-spacing: -0.015em;
             line-height: 1.2;
         }
 
         .ufc-subtitle {
             margin: 0;
-            color: #bfdbfe;
-            font-size: 0.875rem;
-            line-height: 1.45;
+            color: #cbd5e1;
+            font-size: 0.78rem;
+            line-height: 1.35;
         }
 
         .ufc-header-actions {
@@ -113,16 +114,12 @@
 
         /* Table Container */
         .ufc-table-card {
-            border-radius: 0.75rem;
-            border: 1px solid rgba(226, 232, 240, 0.95);
-            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #1e293b;
+            border-top: 3px solid #2563eb;
+            background: #0f172a;
             overflow: hidden;
-            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
-        }
-
-        .dark .ufc-table-card {
-            background: rgb(24, 24, 27);
-            border-color: rgba(63, 63, 70, 0.75);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
         }
 
         .ufc-table-header-bar {
@@ -131,25 +128,16 @@
             align-items: center;
             justify-content: space-between;
             gap: 0.75rem 1.25rem;
-            padding: 0.95rem 1.25rem;
-            border-bottom: 1px solid rgba(226, 232, 240, 0.9);
-            background: rgba(248, 250, 252, 0.8);
-        }
-
-        .dark .ufc-table-header-bar {
-            background: rgba(9, 9, 11, 0.55);
-            border-bottom-color: rgba(63, 63, 70, 0.75);
+            padding: 0.85rem 1.15rem;
+            border-bottom: 1px solid #1e293b;
+            background: #132038;
         }
 
         .ufc-table-heading {
             margin: 0;
-            font-size: 0.95rem;
-            font-weight: 700;
-            color: rgb(15, 23, 42);
-        }
-
-        .dark .ufc-table-heading {
-            color: rgb(244, 244, 245);
+            font-size: 0.92rem;
+            font-weight: 750;
+            color: #f8fafc;
         }
 
         .ufc-table-summary-pills {
@@ -165,24 +153,16 @@
             gap: 0.35rem;
             padding: 0.25rem 0.65rem;
             border-radius: 9999px;
-            font-size: 0.75rem;
+            font-size: 0.74rem;
             font-weight: 600;
-            color: rgb(51, 65, 85);
-            background: rgba(226, 232, 240, 0.7);
-        }
-
-        .dark .ufc-pill {
-            color: rgb(212, 212, 216);
-            background: rgba(39, 39, 42, 0.9);
+            color: #cbd5e1;
+            background: #16243d;
+            border: 1px solid #233554;
         }
 
         .ufc-pill strong {
             font-weight: 800;
             font-variant-numeric: tabular-nums;
-            color: rgb(15, 23, 42);
-        }
-
-        .dark .ufc-pill strong {
             color: #ffffff;
         }
 
@@ -195,106 +175,75 @@
             width: 100%;
             border-collapse: collapse;
             text-align: left;
-            font-size: 0.84rem;
+            font-size: 0.82rem;
         }
 
         .ufc-table thead th {
-            padding: 0.75rem 1.1rem;
-            font-size: 0.72rem;
+            padding: 0.7rem 1rem;
+            font-size: 0.7rem;
             font-weight: 800;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            color: rgb(100, 116, 139);
-            background: rgba(241, 245, 249, 0.7);
-            border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+            color: #93c5fd;
+            background: #16243d;
+            border-bottom: 1px solid #233554;
             white-space: nowrap;
         }
 
-        .dark .ufc-table thead th {
-            color: rgb(161, 161, 170);
-            background: rgba(9, 9, 11, 0.75);
-            border-bottom-color: rgba(63, 63, 70, 0.75);
-        }
-
         .ufc-table tbody td {
-            padding: 0.95rem 1.1rem;
-            border-bottom: 1px solid rgba(226, 232, 240, 0.75);
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.55);
             vertical-align: top;
-            color: rgb(30, 41, 59);
-        }
-
-        .dark .ufc-table tbody td {
-            color: rgb(228, 228, 231);
-            border-bottom-color: rgba(63, 63, 70, 0.55);
+            color: #e2e8f0;
         }
 
         .ufc-table tbody tr:last-child td {
             border-bottom: none;
         }
 
-        .ufc-table tbody tr:hover td {
-            background: rgba(59, 130, 246, 0.03);
+        .ufc-table tbody tr:nth-child(even) td {
+            background: #121d33;
         }
 
-        .dark .ufc-table tbody tr:hover td {
-            background: rgba(59, 130, 246, 0.06);
+        .ufc-table tbody tr:hover td {
+            background: rgba(37, 99, 235, 0.14);
         }
 
         .ufc-table tfoot td {
-            padding: 0.85rem 1.1rem;
-            font-weight: 700;
-            background: rgba(248, 250, 252, 0.9);
-            border-top: 1px solid rgba(226, 232, 240, 0.95);
-            color: rgb(15, 23, 42);
-        }
-
-        .dark .ufc-table tfoot td {
-            background: rgba(9, 9, 11, 0.8);
-            border-top-color: rgba(63, 63, 70, 0.8);
+            padding: 0.8rem 1rem;
+            font-weight: 750;
+            background: #132038;
+            border-top: 1px solid #233554;
             color: #f8fafc;
         }
 
         .ufc-cat-name {
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             font-weight: 700;
-            color: rgb(15, 23, 42);
-            margin-bottom: 0.25rem;
-        }
-
-        .dark .ufc-cat-name {
             color: #f8fafc;
+            margin-bottom: 0.25rem;
         }
 
         .ufc-cat-sources {
             margin: 0;
             padding-left: 1rem;
-            font-size: 0.76rem;
-            color: rgb(100, 116, 139);
+            font-size: 0.75rem;
+            color: #94a3b8;
             line-height: 1.45;
-        }
-
-        .dark .ufc-cat-sources {
-            color: rgb(161, 161, 170);
         }
 
         .ufc-dir-badge {
             display: inline-flex;
             align-items: center;
             padding: 0.2rem 0.55rem;
-            border-radius: 0.375rem;
+            border-radius: 6px;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: 0.73rem;
             font-weight: 600;
-            color: #2563eb;
-            background: rgba(37, 99, 235, 0.1);
-            border: 1px solid rgba(37, 99, 235, 0.25);
-            white-space: nowrap;
-        }
-
-        .dark .ufc-dir-badge {
             color: #93c5fd;
             background: rgba(37, 99, 235, 0.2);
-            border-color: rgba(96, 165, 250, 0.35);
+            border: 1px solid rgba(96, 165, 250, 0.35);
+            white-space: nowrap;
         }
 
         .ufc-num {
@@ -307,11 +256,7 @@
         .ufc-empty-state {
             padding: 2.75rem 1.5rem;
             text-align: center;
-            color: rgb(100, 116, 139);
-        }
-
-        .dark .ufc-empty-state {
-            color: rgb(161, 161, 170);
+            color: #94a3b8;
         }
 
         /* Modal Backdrop & Dialog */
@@ -323,16 +268,17 @@
             align-items: center;
             justify-content: center;
             padding: 1rem;
-            background: rgba(0, 0, 0, 0.7);
+            background: rgba(2, 6, 23, 0.75);
             backdrop-filter: blur(2px);
         }
 
         .ufc-modal {
             width: 100%;
             max-width: 640px;
-            border-radius: 0.75rem;
-            border: 1px solid rgba(63, 63, 70, 0.85);
-            background: #18181b;
+            border-radius: 12px;
+            border: 1px solid #1e293b;
+            border-top: 3px solid #2563eb;
+            background: #0f172a;
             color: #f8fafc;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
             overflow: hidden;
@@ -347,15 +293,15 @@
             align-items: center;
             justify-content: space-between;
             gap: 1rem;
-            padding: 1rem 1.25rem;
-            border-bottom: 1px solid #27272a;
-            background: #09090b;
+            padding: 0.95rem 1.25rem;
+            border-bottom: 1px solid #1e293b;
+            background: #132038;
         }
 
         .ufc-modal-header h3 {
             margin: 0;
-            font-size: 1.02rem;
-            font-weight: 700;
+            font-size: 1rem;
+            font-weight: 750;
             color: #f8fafc;
         }
 
@@ -387,7 +333,7 @@
             justify-content: space-between;
             gap: 0.75rem;
             padding-bottom: 0.65rem;
-            border-bottom: 1px solid #27272a;
+            border-bottom: 1px solid #1e293b;
         }
 
         .ufc-modal-toolbar span {
@@ -402,9 +348,9 @@
 
         .ufc-mini-btn {
             padding: 0.3rem 0.65rem;
-            border-radius: 0.375rem;
-            border: 1px solid #3f3f46;
-            background: #27272a;
+            border-radius: 6px;
+            border: 1px solid #233554;
+            background: #132038;
             color: #e2e8f0;
             font-size: 0.75rem;
             font-weight: 600;
@@ -412,7 +358,8 @@
         }
 
         .ufc-mini-btn:hover:not(:disabled) {
-            background: #3f3f46;
+            background: rgba(37, 99, 235, 0.22);
+            border-color: #3b82f6;
         }
 
         .ufc-mini-btn:disabled {

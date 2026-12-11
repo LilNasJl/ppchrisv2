@@ -8,4 +8,6 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateDepartment extends CreateRecord
 {
     protected static string $resource = DepartmentResource::class;
+
+    protected string $view = 'filament.pages.slate-resource-record';
 }

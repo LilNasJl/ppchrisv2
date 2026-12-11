@@ -17,18 +17,19 @@
             width: 100%;
         }
 
-        /* Topbar Header */
+        /* Topbar Header (Matching HR Dashboard & DTR Manage) */
         .dtr-topbar {
             position: relative;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem 1.5rem;
-            padding: 1.25rem 1.5rem;
-            border-radius: 0.75rem;
-            border: 1px solid rgba(147, 197, 253, 0.22);
-            background: linear-gradient(110deg, #0f274a, #08152b 68%, #030814);
+            gap: 0.85rem 1.25rem;
+            padding: 0.9rem 1.25rem;
+            border-radius: 12px;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            background: linear-gradient(110deg, #1257b8 0%, #173c70 64%, #0f172a 100%);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
             color: #fff;
             overflow: visible;
         }
@@ -40,30 +41,33 @@
         .dtr-topbar-copy {
             display: flex;
             flex-direction: column;
-            gap: 0.25rem;
+            gap: 0.18rem;
             min-width: 0;
         }
 
         .dtr-eyebrow {
-            color: #d9f722;
-            font-size: .7rem;
+            color: #93c5fd;
+            font-size: 0.65rem;
             font-weight: 800;
-            line-height: 1.2;
+            letter-spacing: 0.07em;
+            line-height: 1.1;
             margin: 0;
+            text-transform: uppercase;
         }
 
         .dtr-title {
             color: #fff;
-            font-size: 1.65rem;
+            font-size: 1.25rem;
             font-weight: 800;
+            letter-spacing: -0.015em;
             line-height: 1.2;
             margin: 0;
         }
 
         .dtr-subtitle {
-            color: #e0ecff;
-            font-size: .9rem;
-            line-height: 1.4;
+            color: #94a3b8;
+            font-size: 0.75rem;
+            line-height: 1.35;
             margin: 0;
         }
 
@@ -915,38 +919,90 @@
             }
         }
 
-        /* Keep DTR content surfaces black while leaving the gradient header unchanged. */
-        .dtr-workspace .dtr-filter-card,
-        .dtr-workspace .dtr-stat-card,
-        .dtr-workspace .table-card,
-        .dtr-workspace .table-card-header,
-        .dtr-workspace .dtr-table,
-        .dtr-workspace .dtr-table thead,
-        .dtr-workspace .dtr-table tbody,
-        .dtr-workspace .dtr-table tbody tr {
-            background: #000000 !important;
+        /* Slate-Navy Theme Overrides (Matching HR Dashboard — zero #000000 surfaces) */
+        .dtr-workspace .dtr-filter-card {
+            background: #0f172a !important;
+            border: 1px solid #1e293b !important;
+            border-radius: 12px !important;
+            box-shadow: 0 2px 10px -3px rgba(2, 6, 23, 0.4) !important;
+            padding: 0.85rem 1rem !important;
         }
 
-        .dtr-workspace .dtr-filter-card,
-        .dtr-workspace .dtr-stat-card,
+        .dtr-workspace .dtr-stat-card {
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%) !important;
+            border: 1px solid #1e293b !important;
+            border-radius: 12px !important;
+            box-shadow: 0 2px 8px -2px rgba(2, 6, 23, 0.35) !important;
+            padding: 0.8rem 0.95rem 0.8rem 1.05rem !important;
+        }
+
+        .dtr-workspace .dtr-stat-card:hover {
+            border-color: rgba(96, 165, 250, 0.45) !important;
+        }
+
         .dtr-workspace .table-card {
-            border-color: #303030;
+            background: #0f172a !important;
+            border: 1px solid #1e293b !important;
+            border-top: 3px solid #2563eb !important;
+            border-radius: 12px !important;
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45) !important;
         }
 
         .dtr-workspace .table-card-header {
-            border-bottom-color: #27272a;
+            background: #132038 !important;
+            border-bottom: 1px solid #1e293b !important;
+            padding: 0.65rem 1rem !important;
         }
 
-        .dtr-workspace .dtr-label,
+        .dtr-workspace .table-card-title {
+            color: #f8fafc !important;
+            font-size: 0.8rem !important;
+            font-weight: 750 !important;
+            letter-spacing: 0.02em;
+        }
+
+        .dtr-workspace .dtr-table {
+            background: #0f172a !important;
+        }
+
+        .dtr-workspace .dtr-table thead,
+        .dtr-workspace .dtr-table thead th {
+            background: #16243d !important;
+            border-bottom: 1px solid #233554 !important;
+            color: #93c5fd !important;
+            padding: 0.55rem 0.65rem !important;
+        }
+
+        .dtr-workspace .dtr-table tbody {
+            background: #0f172a !important;
+        }
+
+        .dtr-workspace .dtr-table tbody tr {
+            background: #0f172a !important;
+            border-color: rgba(51, 65, 85, 0.55) !important;
+        }
+
+        .dtr-workspace .dtr-table tbody tr:nth-child(even) {
+            background: #121d33 !important;
+        }
+
+        .dtr-workspace .dtr-table tbody tr:hover {
+            background: rgba(37, 99, 235, 0.16) !important;
+        }
+
+        .dtr-workspace .dtr-label {
+            color: #94a3b8 !important;
+            font-size: 0.675rem !important;
+        }
+
         .dtr-workspace .dtr-stat-value,
         .dtr-workspace .emp-name,
         .dtr-workspace .dtr-table tbody td {
-            color: #f8fafc;
+            color: #f8fafc !important;
         }
 
         .dtr-workspace .dtr-stat-label,
         .dtr-workspace .dtr-stat-meta,
-        .dtr-workspace .dtr-table thead th,
         .dtr-workspace .dtr-idx-text,
         .dtr-workspace .emp-meta,
         .dtr-workspace .dtr-text-plain,
@@ -955,52 +1011,59 @@
             color: #94a3b8 !important;
         }
 
-        .dtr-workspace .table-card-title {
-            color: #cbd5e1;
+        .dtr-workspace .dtr-text-plain {
+            color: #cbd5e1 !important;
+            display: inline-block;
+            max-width: 11.5rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: middle;
         }
 
         .dtr-workspace .dtr-table th,
         .dtr-workspace .dtr-table td {
-            border-color: #27272a;
-        }
-
-        .dtr-workspace .dtr-table tbody tr {
-            border-color: #303030;
-        }
-
-        .dtr-workspace .dtr-table tbody tr:hover {
-            background: #171717 !important;
+            border-color: rgba(51, 65, 85, 0.55) !important;
+            padding: 0.45rem 0.6rem !important;
         }
 
         .dtr-workspace .dtr-input,
         .dtr-workspace .dtr-select {
-            background: #000000 !important;
-            border-color: #3f3f46;
+            background: #132038 !important;
+            border: 1px solid #233554 !important;
+            border-radius: 8px !important;
             color: #f8fafc !important;
             color-scheme: dark;
+            height: 2.25rem !important;
         }
 
         .dtr-workspace .dtr-input::placeholder {
-            color: #94a3b8;
+            color: #64748b;
         }
 
         .dtr-workspace .dtr-select option {
-            background: #000000;
+            background: #0f172a;
             color: #f8fafc;
         }
 
         .dtr-workspace .dtr-filter-card .dtr-btn.outline,
         .dtr-workspace .dtr-cell-btn.outline {
-            background: #000000;
-            border-color: #3f3f46;
-            color: #e2e8f0;
+            background: #132038 !important;
+            border: 1px solid #334155 !important;
+            border-radius: 7px !important;
+            color: #e2e8f0 !important;
         }
 
         .dtr-workspace .dtr-filter-card .dtr-btn.outline:hover,
         .dtr-workspace .dtr-cell-btn.outline:hover {
-            background: #171717;
-            border-color: #52525b;
-            color: #ffffff;
+            background: rgba(37, 99, 235, 0.22) !important;
+            border-color: rgba(96, 165, 250, 0.5) !important;
+            color: #ffffff !important;
+        }
+
+        .dtr-workspace .dtr-badge-code {
+            background: rgba(37, 99, 235, 0.2) !important;
+            border: 1px solid rgba(96, 165, 250, 0.38) !important;
+            color: #93c5fd !important;
         }
     </style>
 
@@ -1066,10 +1129,10 @@
             <div class="dtr-field">
                 <label class="dtr-label" for="dtr-period-filter">
                     <x-filament::icon icon="heroicon-m-calendar" class="dtr-label-icon" />
-                    Payroll Period
+                    Period
                 </label>
                 <select id="dtr-period-filter" wire:model.live="periodId" class="dtr-select">
-                    <option value="">Select Payroll Period</option>
+                    <option value="">Select Period</option>
                     @foreach ($periods as $periodOption)
                         <option value="{{ $periodOption->id }}">
                             {{ $periodOption->title }} ({{ $periodOption->is_locked ? 'Locked' : 'Open' }})
@@ -1081,10 +1144,10 @@
             <div class="dtr-field">
                 <label class="dtr-label" for="dtr-branch-filter">
                     <x-filament::icon icon="heroicon-m-building-storefront" class="dtr-label-icon" />
-                    Branch / Station
+                    Branch
                 </label>
                 <select id="dtr-branch-filter" wire:model.live="branchId" class="dtr-select">
-                    <option value="">All Branches / Stations</option>
+                    <option value="">All Branches</option>
                     @foreach ($branches as $branchOption)
                         <option value="{{ $branchOption->id }}">{{ $branchOption->branch_name }}</option>
                     @endforeach
@@ -1094,25 +1157,25 @@
             <div class="dtr-field">
                 <label class="dtr-label" for="dtr-employee-search">
                     <x-filament::icon icon="heroicon-m-magnifying-glass" class="dtr-label-icon" />
-                    Search Employee
+                    Search
                 </label>
                 <input
                     id="dtr-employee-search"
                     type="search"
                     wire:model.live.debounce.300ms="search"
-                    placeholder="Search name, company ID, or designation..."
+                    placeholder="Name, ID, or role..."
                     class="dtr-input"
                 />
             </div>
 
-            <div style="display: flex; flex-direction: row; flex-wrap: nowrap; gap: 0.35rem; align-items: flex-end;">
+            <div style="display: flex; flex-direction: row; flex-wrap: nowrap; gap: 0.4rem; align-items: flex-end;">
                 <button
                     type="button"
                     wire:click="syncStationRecords"
                     wire:loading.attr="disabled"
                     class="dtr-btn outline"
-                    style="height: 2.15rem;"
-                    title="Synchronize pending station DTR records"
+                    style="height: 2.25rem;"
+                    title="Sync pending station DTR records"
                 >
                     <x-filament::icon
                         icon="heroicon-o-arrow-path"
@@ -1120,7 +1183,7 @@
                         wire:loading.class="animate-spin"
                         wire:target="syncStationRecords"
                     />
-                    <span>Sync Station Records</span>
+                    <span>Sync</span>
                     @if ($this->unsyncedStationRecordCount() > 0)
                         <span class="dtr-badge">{{ $this->unsyncedStationRecordCount() }}</span>
                     @endif
@@ -1130,8 +1193,8 @@
                     type="button"
                     wire:click="resetFilters"
                     class="dtr-btn outline"
-                    style="height: 2.15rem;"
-                    title="Reset all filters"
+                    style="height: 2.25rem;"
+                    title="Reset filters"
                 >
                     Reset
                 </button>
@@ -1140,35 +1203,35 @@
 
         {{-- Color-Coded Thematic Stat Cards --}}
         <section class="dtr-summary-strip" aria-label="Selected Period Summary">
-            {{-- Card 1: Selected Period (Blue Theme) --}}
+            {{-- Card 1: Period --}}
             <div class="dtr-stat-card theme-blue">
                 <div class="dtr-stat-header">
-                    <span class="dtr-stat-label">Selected Period</span>
+                    <span class="dtr-stat-label">Period</span>
                     <div class="dtr-stat-icon-wrapper">
                         <x-filament::icon icon="heroicon-o-calendar-days" class="w-3.5 h-3.5" />
                     </div>
                 </div>
                 <div>
-                    <div class="dtr-stat-value">{{ $selectedPeriod?->title ?? 'None Selected' }}</div>
+                    <div class="dtr-stat-value">{{ $selectedPeriod?->title ?? 'None' }}</div>
                     <div class="dtr-stat-meta" style="margin-top: 0.2rem;">
                         @if ($selectedPeriod)
                             @if ($selectedPeriod->is_locked)
-                                <span class="dtr-pill warning" style="font-size: 0.625rem; padding: 0.08rem 0.3rem;">Locked</span>
+                                <span class="dtr-pill warning" style="font-size: 0.625rem; padding: 0.08rem 0.35rem;">Locked</span>
                             @else
-                                <span class="dtr-pill success" style="font-size: 0.625rem; padding: 0.08rem 0.3rem;">Open</span>
+                                <span class="dtr-pill success" style="font-size: 0.625rem; padding: 0.08rem 0.35rem;">Open</span>
                             @endif
-                            <span>{{ $selectedBranch ? $selectedBranch->branch_name : 'All Stations' }}</span>
+                            <span>{{ $selectedBranch ? $selectedBranch->branch_name : 'All Branches' }}</span>
                         @else
-                            <span>Select a period above</span>
+                            <span>Select period</span>
                         @endif
                     </div>
                 </div>
             </div>
 
-            {{-- Card 2: Matching Employees (Purple Theme) --}}
+            {{-- Card 2: Employees --}}
             <div class="dtr-stat-card theme-purple">
                 <div class="dtr-stat-header">
-                    <span class="dtr-stat-label">Matching Employees</span>
+                    <span class="dtr-stat-label">Employees</span>
                     <div class="dtr-stat-icon-wrapper">
                         <x-filament::icon icon="heroicon-o-users" class="w-3.5 h-3.5" />
                     </div>
@@ -1176,16 +1239,15 @@
                 <div>
                     <div class="dtr-stat-value">{{ number_format($summary['total_employees']) }}</div>
                     <div class="dtr-stat-meta" style="margin-top: 0.2rem;">
-                        <x-filament::icon icon="heroicon-m-check-circle" class="w-3 h-3 text-purple-600 dark:text-purple-400" />
-                        <span>{{ number_format($summary['employees_with_dtr']) }} with active DTR</span>
+                        <span>{{ number_format($summary['employees_with_dtr']) }} active DTR</span>
                     </div>
                 </div>
             </div>
 
-            {{-- Card 3: Synchronized D.T.R Rows (Emerald Theme) --}}
+            {{-- Card 3: DTR Rows --}}
             <div class="dtr-stat-card theme-emerald">
                 <div class="dtr-stat-header">
-                    <span class="dtr-stat-label">Synchronized Rows</span>
+                    <span class="dtr-stat-label">DTR Rows</span>
                     <div class="dtr-stat-icon-wrapper">
                         <x-filament::icon icon="heroicon-o-arrow-path-rounded-square" class="w-3.5 h-3.5" />
                     </div>
@@ -1193,16 +1255,15 @@
                 <div>
                     <div class="dtr-stat-value">{{ number_format($summary['total_dtr_records']) }}</div>
                     <div class="dtr-stat-meta" style="margin-top: 0.2rem;">
-                        <x-filament::icon icon="heroicon-m-arrow-path" class="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                        <span>Live synced between Station &amp; HR</span>
+                        <span>Synced</span>
                     </div>
                 </div>
             </div>
 
-            {{-- Card 4: Pending Overtime Review (Amber Theme) --}}
+            {{-- Card 4: Pending OT --}}
             <div class="dtr-stat-card theme-amber">
                 <div class="dtr-stat-header">
-                    <span class="dtr-stat-label">Pending Overtime</span>
+                    <span class="dtr-stat-label">Pending OT</span>
                     <div class="dtr-stat-icon-wrapper">
                         <x-filament::icon icon="heroicon-o-clock" class="w-3.5 h-3.5" />
                     </div>
@@ -1211,11 +1272,9 @@
                     <div class="dtr-stat-value">{{ number_format($summary['pending_ot_records']) }}</div>
                     <div class="dtr-stat-meta" style="margin-top: 0.2rem;">
                         @if ($summary['pending_ot_records'] > 0)
-                            <x-filament::icon icon="heroicon-m-exclamation-triangle" class="w-3 h-3 text-amber-600 dark:text-amber-400" />
-                            <span style="color: #d97706; font-weight: 700;">Early / Post OT pending</span>
+                            <span style="color: #fbbf24; font-weight: 700;">Needs review</span>
                         @else
-                            <x-filament::icon icon="heroicon-m-check" class="w-3 h-3 text-slate-400" />
-                            <span>All overtime reviewed</span>
+                            <span>All reviewed</span>
                         @endif
                     </div>
                 </div>
@@ -1230,14 +1289,12 @@
                     </div>
                 </div>
                 <div>
-                    <div class="dtr-stat-value">{{ $lastSyncAt?->diffForHumans() ?? 'Not yet synced' }}</div>
+                    <div class="dtr-stat-value">{{ $lastSyncAt?->diffForHumans() ?? 'Not synced' }}</div>
                     <div class="dtr-stat-meta" style="margin-top: 0.2rem;">
                         @if ($lastSyncAt)
-                            <x-filament::icon icon="heroicon-m-clock" class="w-3 h-3 text-blue-600 dark:text-blue-400" />
-                            <span>{{ $lastSyncAt->format('M j, Y g:i A') }}</span>
+                            <span>{{ $lastSyncAt->format('M j, g:i A') }}</span>
                         @else
-                            <x-filament::icon icon="heroicon-m-information-circle" class="w-3 h-3 text-blue-600 dark:text-blue-400" />
-                            <span>No sync event for this selection</span>
+                            <span>Ready</span>
                         @endif
                     </div>
                 </div>
@@ -1248,11 +1305,11 @@
         <div class="table-card">
             <div class="table-card-header">
                 <div class="table-card-title">
-                    <x-filament::icon icon="heroicon-m-table-cells" class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                    <span>Employee Attendance Overview</span>
+                    <x-filament::icon icon="heroicon-m-table-cells" class="w-3.5 h-3.5 text-blue-400" />
+                    <span>Attendance Overview</span>
                 </div>
-                <div class="dtr-subtitle" style="font-size: 0.7rem;">
-                    Showing <strong>{{ count($rows) }}</strong> {{ Str::plural('employee', count($rows)) }}
+                <div class="dtr-subtitle" style="font-size: 0.72rem;">
+                    <strong>{{ count($rows) }}</strong> {{ Str::plural('employee', count($rows)) }}
                 </div>
             </div>
 
@@ -1261,43 +1318,13 @@
                     <thead>
                         <tr>
                             <th scope="col" class="dtr-col-idx">#</th>
-                            <th scope="col" style="min-width: 12.5rem;">
-                                <div style="display: flex; align-items: center; gap: 0.25rem;">
-                                    <x-filament::icon icon="heroicon-m-user" class="w-3 h-3 text-slate-400" />
-                                    <span>Employee</span>
-                                </div>
-                            </th>
-                            <th scope="col" style="min-width: 6.5rem;">
-                                <div style="display: flex; align-items: center; gap: 0.25rem;">
-                                    <x-filament::icon icon="heroicon-m-identification" class="w-3 h-3 text-slate-400" />
-                                    <span>Company ID</span>
-                                </div>
-                            </th>
-                            <th scope="col" style="min-width: 8.5rem;">
-                                <div style="display: flex; align-items: center; gap: 0.25rem;">
-                                    <x-filament::icon icon="heroicon-m-building-storefront" class="w-3 h-3 text-slate-400" />
-                                    <span>Branch / Station</span>
-                                </div>
-                            </th>
-                            <th scope="col" style="min-width: 8.5rem;">
-                                <div style="display: flex; align-items: center; gap: 0.25rem;">
-                                    <x-filament::icon icon="heroicon-m-briefcase" class="w-3 h-3 text-slate-400" />
-                                    <span>Designation</span>
-                                </div>
-                            </th>
-                            <th scope="col" style="min-width: 8.5rem;">
-                                <div style="display: flex; align-items: center; gap: 0.25rem;">
-                                    <x-filament::icon icon="heroicon-m-clock" class="w-3 h-3 text-slate-400" />
-                                    <span>Synchronized DTR</span>
-                                </div>
-                            </th>
-                            <th scope="col" style="min-width: 8.5rem;">
-                                <div style="display: flex; align-items: center; gap: 0.25rem;">
-                                    <x-filament::icon icon="heroicon-m-bolt" class="w-3 h-3 text-slate-400" />
-                                    <span>Overtime Status</span>
-                                </div>
-                            </th>
-                            <th scope="col" style="min-width: 8rem; text-align: right;">Actions</th>
+                            <th scope="col">Employee</th>
+                            <th scope="col">ID</th>
+                            <th scope="col">Branch</th>
+                            <th scope="col">Role</th>
+                            <th scope="col">DTR</th>
+                            <th scope="col">OT</th>
+                            <th scope="col" style="text-align: right;">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -1314,17 +1341,17 @@
                                 <td>
                                     <div class="emp-info">
                                         <span class="emp-name">{{ $emp->full_name }}</span>
-                                        <span class="emp-meta">{{ $emp->department?->name ?? 'No Department' }}</span>
+                                        <span class="emp-meta">{{ $emp->department?->name ?? 'No Dept' }}</span>
                                     </div>
                                 </td>
                                 <td>
                                     <span class="dtr-badge-code">{{ $emp->company_id ?? $emp->uid ?? 'N/A' }}</span>
                                 </td>
                                 <td>
-                                    <span class="dtr-text-plain">{{ $emp->branch?->branch_name ?? 'Unassigned' }}</span>
+                                    <span class="dtr-text-plain" title="{{ $emp->branch?->branch_name ?? 'Unassigned' }}">{{ $emp->branch?->branch_name ?? 'Unassigned' }}</span>
                                 </td>
                                 <td>
-                                    <span class="dtr-text-plain">{{ $emp->designation?->title ?? '—' }}</span>
+                                    <span class="dtr-text-plain" title="{{ $emp->designation?->title ?? '—' }}">{{ $emp->designation?->title ?? '—' }}</span>
                                 </td>
                                 <td>
                                     @if ($row['dtr_count'] > 0)
@@ -1333,28 +1360,24 @@
                                         </span>
                                         @if ($row['credited_work_hrs'] > 0)
                                             <span class="dtr-hours-sub">
-                                                ({{ number_format($row['credited_work_hrs'] / 60, 1) }} hrs)
+                                                {{ number_format($row['credited_work_hrs'] / 60, 1) }}h
                                             </span>
                                         @endif
                                     @else
-                                        <span class="dtr-pill neutral">
-                                            0 entries
-                                        </span>
+                                        <span class="dtr-pill neutral">0</span>
                                     @endif
                                 </td>
                                 <td>
                                     @if ($row['pending_ot_count'] > 0)
                                         <span class="dtr-pill warning">
-                                            {{ $row['pending_ot_count'] }} Pending OT
+                                            {{ $row['pending_ot_count'] }} Pending
                                         </span>
                                     @elseif ($row['approved_ot_count'] > 0)
                                         <span class="dtr-pill success">
-                                            {{ $row['approved_ot_count'] }} Approved OT
+                                            {{ $row['approved_ot_count'] }} Approved
                                         </span>
                                     @else
-                                        <span class="dtr-pill neutral">
-                                            None
-                                        </span>
+                                        <span class="dtr-pill neutral">None</span>
                                     @endif
                                 </td>
                                 <td>
@@ -1379,13 +1402,13 @@
                         @empty
                             <tr>
                                 <td colspan="8" style="text-align: center; padding: 2.25rem 1rem;">
-                                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem;">
-                                        <div style="width: 2.25rem; height: 2.25rem; border-radius: 9999px; background: rgb(241, 245, 249); display: flex; align-items: center; justify-content: center; color: rgb(100, 116, 139);">
+                                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.45rem;">
+                                        <div style="width: 2.25rem; height: 2.25rem; border-radius: 9999px; background: #132038; border: 1px solid #233554; display: flex; align-items: center; justify-content: center; color: #60a5fa;">
                                             <x-filament::icon icon="heroicon-o-magnifying-glass" class="w-4 h-4" />
                                         </div>
-                                        <div style="font-size: 0.825rem; font-weight: 700; color: rgb(15, 23, 42);">No matching employees found</div>
-                                        <div class="dtr-subtitle" style="max-width: 20rem; font-size: 0.725rem;">
-                                            Try adjusting your search terms, changing the branch filter, or selecting a different payroll period.
+                                        <div style="font-size: 0.85rem; font-weight: 700; color: #f8fafc;">No matching employees</div>
+                                        <div class="dtr-subtitle" style="max-width: 18rem; font-size: 0.725rem;">
+                                            Adjust search, branch, or period filters.
                                         </div>
                                     </div>
                                 </td>

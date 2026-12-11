@@ -8,10 +8,12 @@
         }
 
         .birthday-card {
-            border: 1px solid rgba(148, 163, 184, .28);
-            border-radius: 8px;
+            border: 1px solid #1e293b;
+            border-top: 3px solid #2563eb;
+            border-radius: 12px;
             padding: 18px;
-            background: rgba(255, 255, 255, .04);
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
         }
 
         .birthday-toolbar {
@@ -20,14 +22,24 @@
             justify-content: space-between;
             gap: 12px;
             margin-bottom: 16px;
+            color: #f8fafc;
         }
 
         .birthday-button {
-            border: 1px solid rgba(148, 163, 184, .35);
+            border: 1px solid #233554;
             border-radius: 8px;
-            padding: 8px 12px;
-            font-size: 14px;
-            font-weight: 600;
+            padding: 7px 14px;
+            font-size: 13px;
+            font-weight: 650;
+            background: #132038;
+            color: #e2e8f0;
+            transition: all 0.14s ease;
+        }
+
+        .birthday-button:hover {
+            background: rgba(37, 99, 235, 0.22);
+            border-color: rgba(96, 165, 250, 0.5);
+            color: #ffffff;
         }
 
         .birthday-calendar {
@@ -38,21 +50,25 @@
 
         .birthday-calendar th,
         .birthday-calendar td {
-            border: 1px solid rgba(148, 163, 184, .22);
+            border: 1px solid #1e293b;
             vertical-align: top;
         }
 
         .birthday-calendar th {
             padding: 10px 6px;
             text-align: center;
-            font-size: 12px;
+            font-size: 11px;
+            font-weight: 750;
+            letter-spacing: 0.04em;
             text-transform: uppercase;
-            color: #94a3b8;
+            background: #16243d;
+            color: #93c5fd;
         }
 
         .birthday-day {
             min-height: 94px;
             padding: 8px;
+            color: #f8fafc;
         }
 
         .birthday-day-button {
@@ -135,23 +151,15 @@
         }
 
         .birthday-modal-name {
-            color: rgb(15, 23, 42);
+            color: #f8fafc;
             font-size: 14px;
             font-weight: 700;
         }
 
-        .dark .birthday-modal-name {
-            color: #f8fafc;
-        }
-
         .birthday-modal-meta {
-            color: #64748b;
+            color: #94a3b8;
             font-size: 12px;
             margin-top: 3px;
-        }
-
-        .dark .birthday-modal-meta {
-            color: #94a3b8;
         }
 
         @media (max-width: 1100px) {

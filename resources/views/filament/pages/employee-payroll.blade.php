@@ -1,28 +1,68 @@
 <x-filament-panels::page>
+    @include('filament.pages.partials.system-gradient-page-header-styles')
     <style>
+        /* Match Dashboard / DTR / Payroll Gradient Header & Slate-Navy Surfaces */
+        .fi-page-header-main-ctn > header.fi-header {
+            padding: 0.9rem 1.25rem !important;
+            border: 1px solid rgba(59, 130, 246, 0.45) !important;
+            border-radius: 12px !important;
+            background: linear-gradient(110deg, #1257b8 0%, #173c70 64%, #0f172a 100%) !important;
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45) !important;
+        }
+
+        .fi-page-header-main-ctn > header.fi-header .fi-header-heading::before {
+            content: "WORKFORCE PAYROLL";
+            color: #93c5fd !important;
+            font-size: 0.65rem;
+            letter-spacing: 0.07em;
+        }
+
+        .fi-page-header-main-ctn > header.fi-header .fi-header-heading {
+            font-size: 1.25rem !important;
+        }
+
+        .fi-page-header-main-ctn > header.fi-header .fi-header-actions-ctn .fi-btn {
+            height: 2.1rem;
+            min-height: 2.1rem;
+            border-radius: 8px;
+            font-size: 0.76rem;
+            font-weight: 700;
+        }
+
         .employee-payroll-workspace {
             display: grid;
-            gap: 10px;
+            gap: 0.7rem;
             min-width: 0;
         }
 
         /* ── Context / Employee Header Bar ── */
         .employee-payroll-context {
+            position: relative;
             display: flex;
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
-            gap: 10px 18px;
-            padding: 10px 14px;
-            border-radius: 10px;
-            border: 1px solid rgb(226, 232, 240);
-            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+            gap: 8px 14px;
+            padding: 0.7rem 1rem 0.7rem 1.15rem;
+            border-radius: 12px;
+            border: 1px solid #1e293b;
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%);
+            box-shadow: 0 2px 10px -3px rgba(2, 6, 23, 0.4);
+            overflow: hidden;
         }
+
+        .employee-payroll-context::before {
+            content: '';
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 3.5px;
+            background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+        }
+
         .dark .employee-payroll-context {
-            border-color: rgba(255, 255, 255, 0.08);
-            background: linear-gradient(180deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.75) 100%);
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+            border-color: #1e293b;
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%);
+            box-shadow: 0 2px 10px -3px rgba(2, 6, 23, 0.4);
         }
 
         .employee-payroll-identity {
@@ -96,8 +136,8 @@
             font-size: 0.76rem;
         }
         .dark .employee-payroll-meta-item {
-            background: rgba(30, 41, 59, 0.45);
-            border-color: rgba(255, 255, 255, 0.06);
+            background: #16243d;
+            border-color: #233554;
         }
 
         .employee-payroll-meta-item dt {
@@ -170,14 +210,15 @@
             border: 1px solid rgba(16, 185, 129, 0.2);
         }
         .dark .employee-payroll-total.gross {
-            background: linear-gradient(135deg, rgba(16, 185, 129, 0.06) 0%, rgba(15, 23, 42, 0.65) 100%);
-            border-color: rgba(16, 185, 129, 0.22);
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%);
+            border-color: #1e293b;
+            border-left: 3.5px solid #10b981;
+            box-shadow: 0 2px 8px -2px rgba(2, 6, 23, 0.35);
         }
         .dark .employee-payroll-total.gross .employee-payroll-total-icon {
-            color: rgb(52, 211, 153);
-            background: rgba(16, 185, 129, 0.16);
-            border-color: rgba(16, 185, 129, 0.25);
+            color: #34d399;
+            background: rgba(5, 150, 105, 0.2);
+            border-color: rgba(52, 211, 153, 0.3);
         }
 
         /* Deductions Card */
@@ -192,14 +233,15 @@
             border: 1px solid rgba(244, 63, 94, 0.2);
         }
         .dark .employee-payroll-total.deductions {
-            background: linear-gradient(135deg, rgba(244, 63, 94, 0.06) 0%, rgba(15, 23, 42, 0.65) 100%);
-            border-color: rgba(244, 63, 94, 0.22);
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+            background: linear-gradient(180deg, #132038 0%, #0f172a 100%);
+            border-color: #1e293b;
+            border-left: 3.5px solid #f43f5e;
+            box-shadow: 0 2px 8px -2px rgba(2, 6, 23, 0.35);
         }
         .dark .employee-payroll-total.deductions .employee-payroll-total-icon {
-            color: rgb(251, 113, 133);
-            background: rgba(244, 63, 94, 0.16);
-            border-color: rgba(244, 63, 94, 0.25);
+            color: #fb7185;
+            background: rgba(244, 63, 94, 0.2);
+            border-color: rgba(251, 113, 133, 0.3);
         }
 
         /* Net Pay Card (Hero) */
@@ -214,13 +256,14 @@
             border: 1px solid rgba(59, 130, 246, 0.3);
         }
         .dark .employee-payroll-total.net {
-            background: linear-gradient(135deg, rgba(59, 130, 246, 0.16) 0%, rgba(30, 58, 138, 0.3) 100%);
-            border-color: rgba(96, 165, 250, 0.4);
-            box-shadow: 0 2px 10px rgba(59, 130, 246, 0.2);
+            background: linear-gradient(180deg, #162747 0%, #0f172a 100%);
+            border-color: rgba(59, 130, 246, 0.45);
+            border-left: 3.5px solid #3b82f6;
+            box-shadow: 0 4px 14px -4px rgba(37, 99, 235, 0.3);
         }
         .dark .employee-payroll-total.net .employee-payroll-total-icon {
-            color: rgb(147, 197, 253);
-            background: rgba(59, 130, 246, 0.25);
+            color: #93c5fd;
+            background: rgba(37, 99, 235, 0.25);
             border-color: rgba(96, 165, 250, 0.4);
         }
 
@@ -284,42 +327,105 @@
             opacity: 0.75;
         }
 
-        /* ── Compact Adjustments Form ── */
+        /* ── Compact Adjustments Form & Tabs ── */
         .employee-payroll-adjustments {
             min-width: 0;
         }
         .employee-payroll-adjustments .fi-section {
-            border-radius: 10px !important;
+            border-radius: 12px !important;
             overflow: hidden;
-            border-color: rgb(226, 232, 240) !important;
-        }
-        .dark .employee-payroll-adjustments .fi-section {
-            border-color: rgba(255, 255, 255, 0.08) !important;
-            background: rgb(17, 24, 39) !important;
+            border-color: #1e293b !important;
+            border-top: 3px solid #2563eb !important;
+            background: #0f172a !important;
+            box-shadow: 0 4px 14px -4px rgba(2, 6, 23, 0.4) !important;
         }
         .employee-payroll-adjustments .fi-section-header {
-            padding: 8px 14px !important;
+            padding: 9px 14px !important;
+            background: #132038 !important;
+            border-bottom: 1px solid #1e293b !important;
+            cursor: pointer;
+        }
+        .employee-payroll-adjustments .fi-section.fi-collapsed .fi-section-header {
+            border-bottom: 0 !important;
         }
         .employee-payroll-adjustments .fi-section-header-heading {
-            font-size: 0.82rem !important;
-            font-weight: 700 !important;
+            font-size: 0.84rem !important;
+            font-weight: 750 !important;
+            color: #f8fafc !important;
+        }
+        .employee-payroll-adjustments .fi-section-header-description {
+            font-size: 0.72rem !important;
+            color: #94a3b8 !important;
         }
         .employee-payroll-adjustments .fi-section-content {
-            padding: 10px 14px !important;
+            padding: 10px 14px 14px !important;
+            background: #0f172a !important;
+        }
+        .employee-payroll-adjustments .fi-sc-tabs,
+        .employee-payroll-adjustments .fi-tabs {
+            background: #132038 !important;
+            border: 1px solid #233554 !important;
+            border-radius: 9px !important;
+            padding: 3px !important;
+            gap: 4px !important;
+        }
+        .employee-payroll-adjustments .fi-tabs-item {
+            padding: 5px 12px !important;
+            border-radius: 7px !important;
+            font-size: 0.76rem !important;
+            font-weight: 650 !important;
+            color: #94a3b8 !important;
+            transition: all 0.14s ease;
+        }
+        .employee-payroll-adjustments .fi-tabs-item:hover {
+            color: #f8fafc !important;
+            background: rgba(59, 130, 246, 0.1) !important;
+        }
+        .employee-payroll-adjustments .fi-tabs-item.fi-active,
+        .employee-payroll-adjustments .fi-tabs-item[aria-selected="true"] {
+            background: #2563eb !important;
+            color: #ffffff !important;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35) !important;
+        }
+        .employee-payroll-adjustments .fi-tabs-item.fi-active svg,
+        .employee-payroll-adjustments .fi-tabs-item[aria-selected="true"] svg {
+            color: #ffffff !important;
+        }
+        .employee-payroll-adjustments .fi-fo-field-wrp-label span {
+            font-size: 0.74rem !important;
+            font-weight: 650 !important;
+            color: #cbd5e1 !important;
+        }
+        .employee-payroll-adjustments .fi-input-wrp {
+            background: #132038 !important;
+            border-color: #233554 !important;
+            border-radius: 8px !important;
+            min-height: 2.15rem !important;
+        }
+        .employee-payroll-adjustments .fi-input-wrp:focus-within {
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+        }
+        .employee-payroll-adjustments .fi-input {
+            padding-top: 0.35rem !important;
+            padding-bottom: 0.35rem !important;
+            font-size: 0.8rem !important;
+            color: #f8fafc !important;
+            font-variant-numeric: tabular-nums;
+        }
+        .employee-payroll-adjustments .fi-input::placeholder {
+            color: #64748b !important;
+            font-size: 0.74rem !important;
         }
 
         /* ── Statement Container & 4 Columns ── */
         .employee-payroll-statement {
-            background: rgb(255, 255, 255);
-            border: 1px solid rgb(226, 232, 240);
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            border-top: 3px solid #2563eb;
             border-radius: 12px;
             overflow: hidden;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-        }
-        .dark .employee-payroll-statement {
-            background: rgb(17, 24, 39);
-            border-color: rgba(255, 255, 255, 0.08);
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
         }
 
         .employee-payroll-groups {
@@ -332,25 +438,28 @@
             padding: 12px 14px;
             display: flex;
             flex-direction: column;
+            background: #0f172a;
         }
 
         .employee-payroll-group + .employee-payroll-group {
-            border-left: 1px solid rgb(226, 232, 240);
-        }
-        .dark .employee-payroll-group + .employee-payroll-group {
-            border-left-color: rgba(255, 255, 255, 0.08);
+            border-left: 1px solid #1e293b;
         }
 
         .employee-payroll-group-header {
             display: flex;
             align-items: center;
+            justify-content: space-between;
             gap: 8px;
-            margin-bottom: 8px;
-            padding-bottom: 8px;
-            border-bottom: 1px solid rgb(226, 232, 240);
+            margin: -12px -14px 8px;
+            padding: 9px 14px;
+            background: #132038;
+            border-bottom: 1px solid #1e293b;
         }
-        .dark .employee-payroll-group-header {
-            border-bottom-color: rgba(255, 255, 255, 0.08);
+        .employee-payroll-group-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
         }
 
         .employee-payroll-group-icon {
@@ -572,6 +681,27 @@
             color: rgb(253, 230, 138);
         }
 
+        .employee-payroll-loan-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            margin-top: 4px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: rgba(30, 41, 59, 0.55);
+            border: 1px dashed #233554;
+            color: #93c5fd;
+            font-size: 0.7rem;
+            font-weight: 650;
+            cursor: pointer;
+            transition: background 0.12s ease, border-color 0.12s ease;
+        }
+        .employee-payroll-loan-toggle:hover {
+            background: rgba(37, 99, 235, 0.16);
+            border-color: rgba(59, 130, 246, 0.45);
+        }
+
         /* Column Footers / Subtotals */
         .employee-payroll-col-footer {
             margin-top: 10px;
@@ -581,12 +711,8 @@
             justify-content: space-between;
             align-items: center;
             font-size: 0.74rem;
-            background: rgba(241, 245, 249, 0.8);
-            border: 1px solid rgba(226, 232, 240, 0.8);
-        }
-        .dark .employee-payroll-col-footer {
-            background: rgba(30, 41, 59, 0.5);
-            border-color: rgba(255, 255, 255, 0.06);
+            background: #132038;
+            border: 1px solid #233554;
         }
 
         .employee-payroll-col-footer span {
@@ -643,7 +769,7 @@
             color: rgb(148, 163, 184);
         }
 
-        @media (max-width: 1450px) {
+        @media (max-width: 1120px) {
             .employee-payroll-groups {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
@@ -651,23 +777,17 @@
                 border-left: 0;
             }
             .employee-payroll-group:nth-child(n + 3) {
-                border-top: 1px solid rgb(226, 232, 240);
-            }
-            .dark .employee-payroll-group:nth-child(n + 3) {
-                border-top-color: rgba(255, 255, 255, 0.08);
+                border-top: 1px solid #1e293b;
             }
         }
 
-        @media (max-width: 768px) {
+        @media (max-width: 720px) {
             .employee-payroll-groups {
                 grid-template-columns: 1fr;
             }
             .employee-payroll-group + .employee-payroll-group {
                 border-left: 0;
-                border-top: 1px solid rgb(226, 232, 240);
-            }
-            .dark .employee-payroll-group + .employee-payroll-group {
-                border-top-color: rgba(255, 255, 255, 0.08);
+                border-top: 1px solid #1e293b;
             }
             .employee-payroll-overview {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -812,33 +932,47 @@
                 </div>
             </div>
 
-            <div class="employee-payroll-adjustments">
-                {{ $this->form }}
-            </div>
-
             @if (filled($payrollRow['adjustment_notes'] ?? null))
                 <div class="employee-payroll-notes-banner">
                     <x-filament::icon icon="heroicon-m-pencil-square" class="w-4 h-4 flex-shrink-0 mt-0.5" />
                     <div>
-                        <strong>Adjustment Reason / Audit Note:</strong> {{ $payrollRow['adjustment_notes'] }}
+                        <strong>Audit Note:</strong> {{ $payrollRow['adjustment_notes'] }}
                     </div>
                 </div>
             @endif
+
+            @php
+                $loanColumns = $this->loanTypeColumns();
+                $activeLoans = [];
+                $zeroLoans = [];
+                foreach ($loanColumns as $lId => $lName) {
+                    if (! $isZero($payrollRow['loan_type_'.$lId] ?? null)) {
+                        $activeLoans[$lId] = $lName;
+                    } else {
+                        $zeroLoans[$lId] = $lName;
+                    }
+                }
+                $rateTypeRaw = strtolower((string) ($payrollRow['rate'] ?? ''));
+            @endphp
 
             <div class="employee-payroll-statement">
                 <div class="employee-payroll-groups">
                     {{-- 1. Rate & Attendance --}}
                     <section class="employee-payroll-group">
                         <div class="employee-payroll-group-header">
-                            <span class="employee-payroll-group-icon rate"><x-filament::icon icon="heroicon-m-clock" /></span>
-                            <h3>Rate & Attendance</h3>
+                            <div class="employee-payroll-group-title">
+                                <span class="employee-payroll-group-icon rate"><x-filament::icon icon="heroicon-m-clock" /></span>
+                                <h3>Rate & Attendance</h3>
+                            </div>
                         </div>
                         <dl class="employee-payroll-metrics">
                             <div class="employee-payroll-metric"><dt>Rate Type</dt><dd>{{ $payrollRow['rate'] ?? '-' }}</dd></div>
-                            <div class="employee-payroll-metric @if ($isZero($payrollRow['monthly_rate'] ?? null)) is-zero @endif"><dt>Monthly Rate</dt><dd>{{ $money($payrollRow['monthly_rate'] ?? null) }}</dd></div>
-                            <div class="employee-payroll-metric @if ($isZero($payrollRow['half_month_pay'] ?? null)) is-zero @endif"><dt>Half Month Pay</dt><dd>{{ $money($payrollRow['half_month_pay'] ?? null) }}</dd></div>
-                            <div class="employee-payroll-metric @if ($isZero($payrollRow['rate_per_day'] ?? null)) is-zero @endif"><dt>Rate Per Day</dt><dd>{{ $money($payrollRow['rate_per_day'] ?? null) }}</dd></div>
-                            <div class="employee-payroll-metric @if ($isZero($payrollRow['rate_per_hour'] ?? null)) is-zero @endif"><dt>Rate Per Hour</dt><dd>{{ $money($payrollRow['rate_per_hour'] ?? null) }}</dd></div>
+                            @if ($rateTypeRaw !== 'daily' || ! $isZero($payrollRow['monthly_rate'] ?? null))
+                                <div class="employee-payroll-metric @if ($isZero($payrollRow['monthly_rate'] ?? null)) is-zero @endif"><dt>Monthly Rate</dt><dd>{{ $money($payrollRow['monthly_rate'] ?? null) }}</dd></div>
+                                <div class="employee-payroll-metric @if ($isZero($payrollRow['half_month_pay'] ?? null)) is-zero @endif"><dt>Half Month</dt><dd>{{ $money($payrollRow['half_month_pay'] ?? null) }}</dd></div>
+                            @endif
+                            <div class="employee-payroll-metric @if ($isZero($payrollRow['rate_per_day'] ?? null)) is-zero @endif"><dt>Daily Rate</dt><dd>{{ $money($payrollRow['rate_per_day'] ?? null) }}</dd></div>
+                            <div class="employee-payroll-metric @if ($isZero($payrollRow['rate_per_hour'] ?? null)) is-zero @endif"><dt>Hourly Rate</dt><dd>{{ $money($payrollRow['rate_per_hour'] ?? null) }}</dd></div>
                             <div class="employee-payroll-metric @if ($isOverridden('days_worked')) is-overridden @elseif ($isZero($payrollRow['days_worked'] ?? null)) is-zero @endif">
                                 <dt class="employee-payroll-metric-label-wrap">
                                     <span class="employee-payroll-metric-title">
@@ -858,7 +992,7 @@
                             </div>
                         </dl>
                         <div class="employee-payroll-col-footer">
-                            <span>Base Pay ({{ $number($payrollRow['days_worked'] ?? null) }} Days)</span>
+                            <span>Base Pay ({{ $number($payrollRow['days_worked'] ?? null) }}d)</span>
                             <strong>₱ {{ $money($payrollRow['base_pay'] ?? null) }}</strong>
                         </div>
                     </section>
@@ -866,14 +1000,16 @@
                     {{-- 2. Earnings --}}
                     <section class="employee-payroll-group">
                         <div class="employee-payroll-group-header">
-                            <span class="employee-payroll-group-icon earnings"><x-filament::icon icon="heroicon-m-plus-circle" /></span>
-                            <h3>Earnings</h3>
+                            <div class="employee-payroll-group-title">
+                                <span class="employee-payroll-group-icon earnings"><x-filament::icon icon="heroicon-m-plus-circle" /></span>
+                                <h3>Earnings</h3>
+                            </div>
                         </div>
                         <dl class="employee-payroll-metrics">
                             <div class="employee-payroll-metric @if (! $isZero($payrollRow['salary_adjustment'] ?? null)) is-overridden @else is-zero @endif">
                                 <dt class="employee-payroll-metric-label-wrap">
                                     <span class="employee-payroll-metric-title">
-                                        Salary Adjustment
+                                        Salary Adj.
                                         @if (! $isZero($payrollRow['salary_adjustment'] ?? null))
                                             <span class="employee-payroll-adjusted-badge">Manual</span>
                                         @endif
@@ -883,18 +1019,18 @@
                             </div>
                             @foreach ([
                                 'allowance' => 'Allowance',
-                                'overtime_amount' => 'Overtime Amount',
+                                'overtime_amount' => 'Overtime Pay',
                                 'shift3_premium' => 'Shift 3 (10%)',
                                 'regular_holiday' => 'Regular Holiday',
                                 'special_holiday' => 'Special Holiday',
                             ] as $earnKey => $earnLabel)
-                                @if ($earnKey === 'overtime_amount')
-                                    <div class="employee-payroll-metric @if ($isZero($payrollRow['overtime_hours'] ?? null)) is-zero @endif"><dt>Overtime Hours</dt><dd>{{ $number($payrollRow['overtime_hours'] ?? null) }}</dd></div>
-                                @endif
                                 <div class="employee-payroll-metric @if ($isOverridden($earnKey)) is-overridden @elseif ($isZero($payrollRow[$earnKey] ?? null)) is-zero @endif">
                                     <dt class="employee-payroll-metric-label-wrap">
                                         <span class="employee-payroll-metric-title">
                                             {{ $earnLabel }}
+                                            @if ($earnKey === 'overtime_amount' && ! $isZero($payrollRow['overtime_hours'] ?? null))
+                                                <span class="employee-payroll-system-sub">({{ $number($payrollRow['overtime_hours'] ?? 0) }}h)</span>
+                                            @endif
                                             @if ($isOverridden($earnKey))
                                                 <span class="employee-payroll-adjusted-badge">Adjusted</span>
                                                 @if ($canResetInline)
@@ -911,28 +1047,33 @@
                             @endforeach
                         </dl>
                         <div class="employee-payroll-col-footer positive">
-                            <span>Total Earnings (Gross)</span>
+                            <span>Gross Pay</span>
                             <strong>₱ {{ $money($payrollRow['gross_pay'] ?? null) }}</strong>
                         </div>
                     </section>
 
                     {{-- 3. Deductions --}}
-                    <section class="employee-payroll-group">
+                    <section class="employee-payroll-group" x-data="{ showZeroLoans: false }">
                         <div class="employee-payroll-group-header">
-                            <span class="employee-payroll-group-icon deductions"><x-filament::icon icon="heroicon-m-minus-circle" /></span>
-                            <h3>Deductions</h3>
+                            <div class="employee-payroll-group-title">
+                                <span class="employee-payroll-group-icon deductions"><x-filament::icon icon="heroicon-m-minus-circle" /></span>
+                                <h3>Deductions</h3>
+                            </div>
                         </div>
                         <dl class="employee-payroll-metrics">
-                            <div class="employee-payroll-metric @if ($isZero($payrollRow['undertime_minutes'] ?? null)) is-zero @endif"><dt>Undertime Minutes</dt><dd>{{ $number($payrollRow['undertime_minutes'] ?? null) }}</dd></div>
                             @foreach ([
-                                'undertime_amount' => 'Undertime Amount',
-                                'halfday' => 'Half Day',
+                                'late' => 'Late',
+                                'undertime_amount' => 'Undertime',
                                 'absent' => 'Absent',
+                                'halfday' => 'Half-Day',
                             ] as $dedKey => $dedLabel)
                                 <div class="employee-payroll-metric @if ($isOverridden($dedKey)) is-overridden @elseif ($isZero($payrollRow[$dedKey] ?? null)) is-zero @endif">
                                     <dt class="employee-payroll-metric-label-wrap">
                                         <span class="employee-payroll-metric-title">
                                             {{ $dedLabel }}
+                                            @if ($dedKey === 'undertime_amount' && ! $isZero($payrollRow['undertime_minutes'] ?? null))
+                                                <span class="employee-payroll-system-sub">({{ $number($payrollRow['undertime_minutes'] ?? 0) }}m)</span>
+                                            @endif
                                             @if ($isOverridden($dedKey))
                                                 <span class="employee-payroll-adjusted-badge">Adjusted</span>
                                                 @if ($canResetInline)
@@ -947,24 +1088,9 @@
                                     <dd>{{ $money($payrollRow[$dedKey] ?? null) }}</dd>
                                 </div>
                             @endforeach
-                            <div class="employee-payroll-metric @if ($isZero($payrollRow['unpaid_leave'] ?? null)) is-zero @endif"><dt>Unpaid Leave</dt><dd>{{ $money($payrollRow['unpaid_leave'] ?? 0) }}</dd></div>
-                            <div class="employee-payroll-metric @if ($isOverridden('late')) is-overridden @elseif ($isZero($payrollRow['late'] ?? null)) is-zero @endif">
-                                <dt class="employee-payroll-metric-label-wrap">
-                                    <span class="employee-payroll-metric-title">
-                                        Late
-                                        @if ($isOverridden('late'))
-                                            <span class="employee-payroll-adjusted-badge">Adjusted</span>
-                                            @if ($canResetInline)
-                                                <button type="button" wire:click="clearOverride('late')" class="employee-payroll-reset-inline" title="Reset to system value">× Reset</button>
-                                            @endif
-                                        @endif
-                                    </span>
-                                    @if ($isOverridden('late'))
-                                        <span class="employee-payroll-system-sub">Auto: ₱{{ $money($systemValues['late'] ?? 0) }}</span>
-                                    @endif
-                                </dt>
-                                <dd>{{ $money($payrollRow['late'] ?? null) }}</dd>
-                            </div>
+                            @if (! $isZero($payrollRow['unpaid_leave'] ?? null))
+                                <div class="employee-payroll-metric"><dt>Unpaid Leave</dt><dd>{{ $money($payrollRow['unpaid_leave'] ?? 0) }}</dd></div>
+                            @endif
                             <div class="employee-payroll-metric @if (! $isZero($payrollRow['shortages'] ?? null)) is-overridden @else is-zero @endif">
                                 <dt class="employee-payroll-metric-label-wrap">
                                     <span class="employee-payroll-metric-title">
@@ -998,12 +1124,21 @@
                                     <dd>{{ $money($payrollRow[$compKey] ?? null) }}</dd>
                                 </div>
                             @endforeach
-                            @foreach ($this->loanTypeColumns() as $loanTypeId => $loanTypeName)
-                                <div class="employee-payroll-metric @if ($isZero($payrollRow['loan_type_'.$loanTypeId] ?? null)) is-zero @endif"><dt>{{ $loanTypeName }}</dt><dd>{{ $money($payrollRow['loan_type_'.$loanTypeId] ?? 0) }}</dd></div>
+                            @foreach ($activeLoans as $loanTypeId => $loanTypeName)
+                                <div class="employee-payroll-metric"><dt>{{ $loanTypeName }}</dt><dd>{{ $money($payrollRow['loan_type_'.$loanTypeId] ?? 0) }}</dd></div>
                             @endforeach
+                            @if (count($zeroLoans) > 0)
+                                <button type="button" class="employee-payroll-loan-toggle" x-on:click="showZeroLoans = !showZeroLoans">
+                                    <span x-text="showZeroLoans ? 'Hide inactive loans ({{ count($zeroLoans) }})' : 'Loans (0.00) · Show {{ count($zeroLoans) }}'">Loans (0.00)</span>
+                                    <span x-text="showZeroLoans ? '−' : '+'">+</span>
+                                </button>
+                                @foreach ($zeroLoans as $loanTypeId => $loanTypeName)
+                                    <div x-show="showZeroLoans" x-cloak class="employee-payroll-metric is-zero"><dt>{{ $loanTypeName }}</dt><dd>{{ $money($payrollRow['loan_type_'.$loanTypeId] ?? 0) }}</dd></div>
+                                @endforeach
+                            @endif
                         </dl>
                         <div class="employee-payroll-col-footer negative">
-                            <span>Deductions Subtotal</span>
+                            <span>Deductions</span>
                             <strong>₱ {{ $money($deductionsSubtotal) }}</strong>
                         </div>
                     </section>
@@ -1011,15 +1146,17 @@
                     {{-- 4. Remittances --}}
                     <section class="employee-payroll-group">
                         <div class="employee-payroll-group-header">
-                            <span class="employee-payroll-group-icon remittances"><x-filament::icon icon="heroicon-m-building-library" /></span>
-                            <h3>Remittances</h3>
+                            <div class="employee-payroll-group-title">
+                                <span class="employee-payroll-group-icon remittances"><x-filament::icon icon="heroicon-m-building-library" /></span>
+                                <h3>Remittances</h3>
+                            </div>
                         </div>
                         <dl class="employee-payroll-metrics">
                             @foreach ([
-                                'sss_loan' => 'SSS Loan',
                                 'sss_ee' => 'SSS EE',
-                                'hdmf_loan' => 'HDMF Loan',
+                                'sss_loan' => 'SSS Loan',
                                 'hdmf_ee' => 'HDMF EE',
+                                'hdmf_loan' => 'HDMF Loan',
                                 'phic_ee' => 'PHIC EE',
                             ] as $remKey => $remLabel)
                                 <div class="employee-payroll-metric @if ($isOverridden($remKey)) is-overridden @elseif ($isZero($payrollRow[$remKey] ?? null)) is-zero @endif">
@@ -1042,11 +1179,15 @@
                             @endforeach
                         </dl>
                         <div class="employee-payroll-col-footer remittances">
-                            <span>Total Remittances</span>
+                            <span>Remittances</span>
                             <strong>₱ {{ $money($remittancesTotal) }}</strong>
                         </div>
                     </section>
                 </div>
+            </div>
+
+            <div class="employee-payroll-adjustments">
+                {{ $this->form }}
             </div>
         @else
             <div class="employee-payroll-empty">No payroll data available.</div>

@@ -1,14 +1,15 @@
 <x-filament-panels::page>
-    @include('filament.pages.partials.dtr-black-table-surfaces')
     @include('filament.pages.partials.compact-management-table-styles')
+    @include('filament.pages.partials.payroll-slate-theme-styles')
 
     <style>
-        /* Dark Gradient Page Header */
+        /* System Blue -> Slate-Navy Gradient Page Header */
         .fi-page:has(.hr-dtr-change-requests-page) .fi-header {
-            background: linear-gradient(110deg, #0f274a, #08152b 68%, #030814) !important;
-            border: 1px solid rgba(147, 197, 253, 0.22) !important;
-            border-radius: 0.75rem !important;
-            padding: 1.1rem 1.35rem !important;
+            background: linear-gradient(110deg, #1257b8 0%, #173c70 64%, #0f172a 100%) !important;
+            border: 1px solid rgba(59, 130, 246, 0.45) !important;
+            border-radius: 12px !important;
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45) !important;
+            padding: 0.95rem 1.25rem !important;
             display: flex !important;
             flex-wrap: wrap !important;
             align-items: center !important;
@@ -16,34 +17,48 @@
             gap: 0.85rem 1.25rem !important;
         }
 
+        .fi-page:has(.hr-dtr-change-requests-page) .fi-header-heading::before {
+            content: "WORKFORCE RECORDS";
+            display: block;
+            margin-bottom: 0.18rem;
+            color: #93c5fd;
+            font-size: 0.66rem;
+            font-weight: 800;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            line-height: 1.2;
+        }
+
         .fi-page:has(.hr-dtr-change-requests-page) .fi-header-heading {
             color: #ffffff !important;
-            font-size: 1.5rem !important;
+            font-size: 1.35rem !important;
             font-weight: 800 !important;
+            letter-spacing: -0.015em !important;
             line-height: 1.2 !important;
         }
 
         .fi-page:has(.hr-dtr-change-requests-page) .fi-header .fi-ac .fi-btn {
-            background: rgba(255, 255, 255, 0.12) !important;
-            border: 1px solid rgba(255, 255, 255, 0.25) !important;
+            background: rgba(15, 23, 42, 0.55) !important;
+            border: 1px solid rgba(147, 197, 253, 0.38) !important;
             color: #ffffff !important;
-            border-radius: 0.5rem !important;
-            font-size: 0.78rem !important;
-            font-weight: 600 !important;
-            padding: 0.42rem 0.85rem !important;
+            border-radius: 8px !important;
+            font-size: 0.76rem !important;
+            font-weight: 700 !important;
+            padding: 0.4rem 0.85rem !important;
         }
 
         .fi-page:has(.hr-dtr-change-requests-page) .fi-header .fi-ac .fi-btn:hover {
-            background: rgba(255, 255, 255, 0.2) !important;
+            background: rgba(37, 99, 235, 0.45) !important;
+            border-color: rgba(191, 219, 254, 0.65) !important;
         }
 
         /* Tabs Bar */
         .hr-dtr-change-requests-page .fi-sc-tabs > .fi-tabs,
         .fi-page:has(.hr-dtr-change-requests-page) .fi-tabs {
-            background: #000000 !important;
-            border: 1px solid #303030 !important;
-            border-radius: 0.65rem !important;
-            padding: 0.3rem !important;
+            background: #132038 !important;
+            border: 1px solid #1e293b !important;
+            border-radius: 10px !important;
+            padding: 0.28rem !important;
             overflow-x: auto !important;
             -webkit-overflow-scrolling: touch !important;
             flex-wrap: nowrap !important;

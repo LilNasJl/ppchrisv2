@@ -1,5 +1,6 @@
 <x-filament-panels::page>
     @include('filament.pages.partials.compact-management-table-styles')
+    @include('filament.pages.partials.payroll-slate-theme-styles')
 
     <style>
         .fi-page-header-main-ctn > header.fi-header,
@@ -9,7 +10,7 @@
 
         .ofd-list-workspace {
             display: grid;
-            gap: 1rem;
+            gap: 0.85rem;
             width: 100%;
             min-width: 0;
         }
@@ -19,12 +20,12 @@
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem 1.5rem;
-            padding: 1.15rem 1.4rem;
-            border: 1px solid rgba(59, 130, 246, 0.55);
-            border-radius: 0.85rem;
-            background: linear-gradient(115deg, #104294 0%, #173668 58%, #0f1f3d 100%);
-            box-shadow: 0 10px 28px rgba(2, 6, 23, 0.3);
+            gap: 0.85rem 1.25rem;
+            padding: 0.95rem 1.25rem;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            border-radius: 12px;
+            background: linear-gradient(110deg, #1257b8 0%, #173c70 64%, #0f172a 100%);
+            box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
             color: #ffffff;
         }
 
@@ -32,16 +33,16 @@
             display: flex;
             flex: 1 1 320px;
             flex-direction: column;
-            gap: 0.25rem;
+            gap: 0.18rem;
             min-width: 0;
         }
 
         .ofd-list-eyebrow {
             margin: 0;
-            color: #fde047;
-            font-size: 0.7rem;
+            color: #93c5fd;
+            font-size: 0.66rem;
             font-weight: 800;
-            letter-spacing: 0.08em;
+            letter-spacing: 0.07em;
             line-height: 1.2;
             text-transform: uppercase;
         }
@@ -49,7 +50,7 @@
         .ofd-list-title {
             margin: 0;
             color: #ffffff;
-            font-size: 1.55rem;
+            font-size: 1.35rem;
             font-weight: 800;
             letter-spacing: -0.015em;
             line-height: 1.2;
@@ -57,9 +58,9 @@
 
         .ofd-list-subtitle {
             margin: 0;
-            color: #dbeafe;
-            font-size: 0.86rem;
-            line-height: 1.4;
+            color: #cbd5e1;
+            font-size: 0.78rem;
+            line-height: 1.35;
         }
 
         .ofd-list-header-actions {
@@ -86,20 +87,17 @@
             max-width: 100%;
             padding: 0.28rem !important;
             gap: 0.25rem !important;
-            border-radius: 0.6rem !important;
-        }
-
-        .dark .fi-panel-hr .ofd-list-workspace .fi-tabs {
-            background: #070b12 !important;
-            border-color: #1e293b !important;
+            border-radius: 10px !important;
+            background: #132038 !important;
+            border: 1px solid #1e293b !important;
         }
 
         .fi-panel-hr .ofd-list-workspace .fi-tabs-item {
             min-height: 2.05rem !important;
             padding: 0.32rem 0.72rem !important;
-            font-size: 0.78rem !important;
-            font-weight: 600 !important;
-            border-radius: 0.45rem !important;
+            font-size: 0.76rem !important;
+            font-weight: 650 !important;
+            border-radius: 7px !important;
         }
 
         .ofd-list-table-wrap {
@@ -127,24 +125,16 @@
         }
 
         .fi-panel-hr .ofd-list-table-wrap .fi-ta-header-heading {
-            color: #0f172a !important;
-            font-size: 0.95rem !important;
-            font-weight: 700 !important;
+            color: #f8fafc !important;
+            font-size: 0.92rem !important;
+            font-weight: 750 !important;
             line-height: 1.3 !important;
         }
 
-        .dark .fi-panel-hr .ofd-list-table-wrap .fi-ta-header-heading {
-            color: #f8fafc !important;
-        }
-
         .fi-panel-hr .ofd-list-table-wrap .fi-ta-header-description {
-            color: #64748b !important;
-            font-size: 0.78rem !important;
-            line-height: 1.35 !important;
-        }
-
-        .dark .fi-panel-hr .ofd-list-table-wrap .fi-ta-header-description {
             color: #94a3b8 !important;
+            font-size: 0.76rem !important;
+            line-height: 1.35 !important;
         }
 
         .fi-panel-hr .ofd-list-table-wrap .fi-ta-header-toolbar {
@@ -253,7 +243,7 @@
             <div class="ofd-list-header-copy">
                 <p class="ofd-list-eyebrow">Workforce Records</p>
                 <h1 class="ofd-list-title" id="ofd-list-title">On Field DTR</h1>
-                <p class="ofd-list-subtitle">Review, edit, approve, or reject pending employee on-field attendance submissions.</p>
+                <p class="ofd-list-subtitle">Pending and reviewed employee on-field attendance</p>
             </div>
 
             <div class="ofd-list-header-actions">
