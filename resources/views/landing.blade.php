@@ -100,7 +100,7 @@
             z-index: 2;
         }
 
-        /* Brand Header & Corporate Lockup */
+        /* Brand Header & Corporate 10-Year Co-Brand Lockup */
         .brand-header {
             display: flex;
             align-items: center;
@@ -111,7 +111,7 @@
         .brand-link {
             display: inline-flex;
             align-items: center;
-            gap: 15px;
+            gap: 13px;
             text-decoration: none;
             color: inherit;
             max-width: 100%;
@@ -120,12 +120,12 @@
         }
 
         .brand-link:hover {
-            opacity: 0.92;
+            opacity: 0.94;
         }
 
         .brand-logo-img {
-            height: 52px;
-            width: 52px;
+            height: 50px;
+            width: 50px;
             object-fit: contain;
             flex-shrink: 0;
             display: block;
@@ -133,7 +133,18 @@
             transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        .brand-link:hover .brand-logo-img {
+        .brand-co-anniversary-img {
+            height: 60px;
+            width: auto;
+            object-fit: contain;
+            flex-shrink: 0;
+            display: block;
+            filter: drop-shadow(0 2px 6px rgba(18, 104, 217, 0.1));
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .brand-link:hover .brand-logo-img,
+        .brand-link:hover .brand-co-anniversary-img {
             transform: scale(1.04);
         }
 
@@ -689,6 +700,30 @@
             box-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
         }
 
+        @media (max-width: 1140px) and (min-width: 901px) {
+            .brand-link {
+                gap: 10px;
+            }
+
+            .brand-logo-img {
+                height: 44px;
+                width: 44px;
+            }
+
+            .brand-co-anniversary-img {
+                height: 50px;
+            }
+
+            .brand-title {
+                font-size: 14px;
+                white-space: normal;
+            }
+
+            .brand-subline-text {
+                display: none;
+            }
+        }
+
         /* =========================================================
            RESPONSIVE MOBILE VIEW (MAX-WIDTH: 900PX)
            ========================================================= */
@@ -721,29 +756,52 @@
 
             .brand-link {
                 color: #ffffff;
-                gap: 12px;
+                gap: 10px;
+                width: 100%;
             }
 
             .brand-logo-img {
                 filter: brightness(0) invert(1);
+                height: 40px;
+                width: 40px;
+            }
+
+            .brand-co-anniversary-img {
+                filter: brightness(0) invert(1);
                 height: 44px;
-                width: 44px;
+                order: 4;
+                margin-left: auto;
+            }
+
+            .brand-divider + .brand-co-anniversary-img + .brand-divider {
+                display: none;
             }
 
             .brand-divider {
-                height: 32px;
+                height: 30px;
                 background: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.35) 50%, rgba(255, 255, 255, 0.1) 100%);
             }
 
             .brand-title {
                 color: #ffffff;
-                font-size: 14px;
+                font-size: 13.5px;
                 white-space: normal;
-                max-width: 220px;
+                max-width: 210px;
             }
 
             .brand-subline {
-                display: none !important;
+                color: #dbeafe;
+                font-size: 9.5px;
+            }
+
+            .brand-badge {
+                background: rgba(255, 255, 255, 0.16);
+                border-color: rgba(255, 255, 255, 0.32);
+                color: #ffffff;
+            }
+
+            .brand-subline-text {
+                display: none;
             }
 
             .visual-panel {
@@ -920,7 +978,7 @@
 </head>
 <body>
     <!-- Hidden accessible text to satisfy portal routing & role assertions -->
-    <span class="sr-only">HRIS: Admin &amp; HRIS: Self-Service</span>
+    <span class="sr-only">HRIS: Admin &amp; HRIS: Self-Service — Human Resource Information System</span>
 
     <!-- Christmas Snowfall Overlay -->
     <div class="xmas-garland-glow" aria-hidden="true"></div>
@@ -932,14 +990,16 @@
              ========================================================= -->
         <section class="content-panel">
             <header class="brand-header">
-                <a href="{{ route('landing') }}" class="brand-link" aria-label="Philfumes HRIS home">
+                <a href="{{ route('landing') }}" class="brand-link" aria-label="Philfumes Petroleum Corporation — 10 Years Anniversary">
                     <img src="{{ asset('image/ppcblueblack.png') }}" alt="PhilFumes logo" class="brand-logo-img">
+                    <div class="brand-divider" aria-hidden="true"></div>
+                    <img src="{{ asset('philfumes-10-years.png') }}" alt="Philfumes 10 Years Anniversary" class="brand-co-anniversary-img">
                     <div class="brand-divider" aria-hidden="true"></div>
                     <div class="brand-text-group">
                         <span class="brand-title">Philfumes Petroleum Corporation</span>
                         <span class="brand-subline">
-                            <span class="brand-badge">HRIS</span>
-                            <span>Human Resource Information System</span>
+                            <span class="brand-badge">10TH YEAR</span>
+                            <span class="brand-subline-text">Celebrating a Decade of Quality &amp; Care</span>
                         </span>
                     </div>
                 </a>
@@ -1043,7 +1103,7 @@
             </main>
 
             <footer class="panel-footer">
-                &copy; {{ now()->year }} Philfumes Petroleum Corporation
+                &copy; {{ now()->year }} Philfumes Petroleum Corporation &bull; 10 Years of Quality &amp; Care
             </footer>
         </section>
 
@@ -1126,7 +1186,7 @@
 
     <!-- Mobile Screen Footer -->
     <footer class="mobile-page-footer">
-        &copy; {{ now()->year }} Philfumes Petroleum Corporation
+        &copy; {{ now()->year }} Philfumes Petroleum Corporation &bull; 10 Years of Quality &amp; Care
     </footer>
 
     <!-- Interactive Scripts -->
