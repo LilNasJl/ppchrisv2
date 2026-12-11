@@ -50,12 +50,18 @@
     }
 
     .fi-panel-hr .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
-        background: var(--hr-blue-soft);
-        color: var(--hr-blue-strong);
+        background: linear-gradient(90deg, #163a70 0%, rgba(22, 58, 112, 0.65) 60%, transparent 100%) !important;
+        color: #f8fafc;
+        border-radius: 0.5rem;
     }
 
     .fi-panel-hr .fi-sidebar-item.fi-active :is(.fi-sidebar-item-label, .fi-icon) {
-        color: var(--hr-blue-strong);
+        color: #93c5fd;
+    }
+
+    .fi-panel-hr .fi-sidebar-item.fi-active .fi-sidebar-item-label {
+        color: #f8fafc;
+        font-weight: 600;
     }
 
     .fi-panel-hr .fi-btn {
