@@ -14,7 +14,7 @@ class OverallDailyAttendanceSummaryChart extends ChartWidget
 
     public ?array $filters = [];
 
-    protected ?string $description = 'Employee entries for the selected branch, payroll period, and date.';
+    protected ?string $description = null;
 
     protected int|string|array $columnSpan = 1;
 
@@ -62,10 +62,10 @@ class OverallDailyAttendanceSummaryChart extends ChartWidget
             'datasets' => [[
                 'label' => 'DTR Entries',
                 'data' => [$present, $absent, $late],
-                'backgroundColor' => ['#16a34a', '#dc2626', '#f59e0b'],
-                'borderColor' => ['#15803d', '#b91c1c', '#d97706'],
-                'borderWidth' => 1,
-                'borderRadius' => 4,
+                'backgroundColor' => ['#3b82f6', '#ef4444', '#f59e0b'],
+                'borderWidth' => 0,
+                'borderRadius' => 6,
+                'maxBarThickness' => 38,
             ]],
             'labels' => ['Present', 'Absent', 'Late'],
         ];
@@ -78,10 +78,15 @@ class OverallDailyAttendanceSummaryChart extends ChartWidget
             'scales' => [
                 'y' => [
                     'beginAtZero' => true,
-                    'ticks' => ['precision' => 0],
-                    'title' => ['display' => true, 'text' => 'Employee entries'],
+                    'ticks' => ['precision' => 0, 'color' => '#94a3b8', 'font' => ['size' => 11]],
+                    'grid' => ['color' => 'rgba(148, 163, 184, 0.12)'],
+                    'border' => ['display' => false],
                 ],
-                'x' => ['grid' => ['display' => false]],
+                'x' => [
+                    'ticks' => ['color' => '#cbd5e1', 'font' => ['size' => 11, 'weight' => '600']],
+                    'grid' => ['display' => false],
+                    'border' => ['display' => false],
+                ],
             ],
         ];
     }

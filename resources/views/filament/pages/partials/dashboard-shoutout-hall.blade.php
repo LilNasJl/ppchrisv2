@@ -10,18 +10,11 @@
 
 <style>
     .ppc-dashboard-shoutout {
-        --shoutout-surface: #000000;
-        --shoutout-card-surface: #0a1122;
-        --shoutout-muted: #94a3b8;
-        --shoutout-border: #1e293b;
-        --shoutout-blue: #3b82f6;
-        --shoutout-blue-soft: rgba(30, 64, 175, 0.2);
-        --shoutout-text: #f8fafc;
-        background: #000000 !important;
+        background: #0f172a !important;
         border: 1px solid #1e293b !important;
-        border-radius: 10px;
+        border-radius: 12px;
         overflow: hidden;
-        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.4);
+        box-shadow: 0 4px 16px -4px rgba(2, 6, 23, 0.45);
         display: flex;
         flex-direction: column;
         width: 100%;
@@ -29,91 +22,100 @@
 
     .ppc-dashboard-shoutout-header {
         align-items: center;
-        background: #0a1122 !important;
-        border-bottom: 1px solid #1e293b !important;
+        background: linear-gradient(110deg, #1257b8 0%, #173c70 65%, #0f172a 100%) !important;
+        border-bottom: 1px solid rgba(59, 130, 246, 0.35) !important;
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
         gap: 8px;
-        padding: 8px 12px;
+        padding: 0.85rem 1rem;
         flex: 0 0 auto;
     }
 
     .ppc-dashboard-shoutout-header-title {
         align-items: center;
         display: flex;
-        gap: 6px;
+        gap: 0.45rem;
     }
 
     .ppc-dashboard-shoutout-header-title > svg {
-        color: #60a5fa;
-        height: 16px;
-        width: 16px;
+        color: #bfdbfe;
+        height: 17px;
+        width: 17px;
     }
 
     .ppc-dashboard-shoutout-header h2 {
-        color: #93c5fd !important;
-        font-size: 0.8125rem;
+        color: #ffffff !important;
+        font-size: 0.9rem;
         font-weight: 750;
+        letter-spacing: -0.01em;
         margin: 0;
     }
 
     .ppc-dashboard-shoutout-tag {
-        background: rgba(59, 130, 246, 0.2) !important;
-        color: #60a5fa !important;
-        font-size: 0.625rem;
+        align-items: center;
+        background: rgba(15, 23, 42, 0.5) !important;
+        border: 1px solid rgba(147, 197, 253, 0.35);
+        color: #dbeafe !important;
+        display: inline-flex;
+        gap: 4px;
+        font-size: 0.6rem;
         font-weight: 700;
-        padding: 1px 6px;
+        padding: 2px 7px;
         border-radius: 9999px;
         text-transform: uppercase;
         letter-spacing: 0.05em;
     }
 
+    .ppc-dashboard-shoutout-tag::before {
+        background: #22c55e;
+        border-radius: 50%;
+        content: '';
+        height: 5px;
+        width: 5px;
+    }
+
     .ppc-dashboard-shoutout-action {
         align-items: center;
-        background: #1d4ed8;
-        border: 1px solid #2563eb;
-        border-radius: 6px;
-        color: #fff;
+        background: rgba(15, 23, 42, 0.55);
+        border: 1px solid rgba(147, 197, 253, 0.35);
+        border-radius: 7px;
+        color: #f8fafc;
         display: inline-flex;
-        font-size: 0.6875rem;
-        font-weight: 700;
+        font-size: 0.7rem;
+        font-weight: 650;
         gap: 5px;
-        min-height: 24px;
-        height: 24px;
-        padding: 2px 8px;
-        opacity: 0.9;
-        transition: opacity 150ms ease;
+        height: 28px;
+        padding: 0 10px;
+        transition: background-color 150ms ease;
     }
 
     .ppc-dashboard-shoutout-action:disabled {
         cursor: not-allowed;
-        opacity: 0.7;
+        opacity: 0.8;
     }
 
     .ppc-dashboard-shoutout-action svg {
-        color: currentColor;
-        height: 11px;
-        width: 11px;
+        color: #93c5fd;
+        height: 12px;
+        width: 12px;
     }
 
     .ppc-dashboard-shoutout-feed {
         display: flex;
         flex-direction: column;
-        gap: 10px;
-        padding: 10px;
         overflow-y: auto;
     }
 
     @media (min-width: 1280px) {
         .ppc-dashboard-shoutout-feed {
-            max-height: calc(100vh - 12rem);
-            min-height: 500px;
+            max-height: calc(100vh - 11rem);
         }
     }
 
     @media (max-width: 1279px) {
         .ppc-dashboard-shoutout-feed {
-            max-height: 340px;
+            max-height: 360px;
         }
     }
 
@@ -126,123 +128,101 @@
     }
 
     .ppc-dashboard-shoutout-feed::-webkit-scrollbar-thumb {
-        background: rgba(148, 163, 184, 0.3);
+        background: rgba(100, 116, 139, 0.45);
         border-radius: 9999px;
     }
 
     .ppc-dashboard-shoutout-item {
-        background: #0a1122 !important;
-        border: 1px solid #1e293b !important;
-        border-radius: 8px;
-        padding: 8px 10px;
+        background: #0f172a !important;
+        border-bottom: 1px solid #1e293b !important;
+        padding: 0.85rem 1rem;
         display: flex;
-        flex-direction: column;
-        gap: 6px;
-        transition: border-color 150ms ease;
+        align-items: flex-start;
+        gap: 0.75rem;
+        transition: background-color 150ms ease;
+    }
+
+    .ppc-dashboard-shoutout-item:last-child {
+        border-bottom: none !important;
     }
 
     .ppc-dashboard-shoutout-item:hover {
-        border-color: rgba(59, 130, 246, 0.4) !important;
-    }
-
-    .ppc-dashboard-shoutout-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-    }
-
-    .ppc-dashboard-shoutout-person {
-        align-items: center;
-        display: flex;
-        gap: 8px;
-        min-width: 0;
+        background: #132038 !important;
     }
 
     .ppc-dashboard-shoutout-avatar {
         align-items: center;
-        background: linear-gradient(135deg, #1d4ed8, #2563eb);
-        border: 1px solid rgba(147, 197, 253, 0.5);
+        background: rgba(37, 99, 235, 0.22);
+        border: 1px solid rgba(96, 165, 250, 0.4);
         border-radius: 50%;
-        color: #fff;
+        color: #93c5fd;
         display: inline-flex;
-        flex: 0 0 24px;
-        font-size: 9px;
-        font-weight: 750;
-        height: 24px;
-        width: 24px;
+        flex: 0 0 32px;
+        font-size: 0.6875rem;
+        font-weight: 800;
+        height: 32px;
+        width: 32px;
         justify-content: center;
+        margin-top: 1px;
     }
 
-    .ppc-dashboard-shoutout-meta {
+    .ppc-dashboard-shoutout-body {
+        flex: 1 1 auto;
         min-width: 0;
         display: flex;
         flex-direction: column;
-        line-height: 1.2;
+        gap: 0.25rem;
     }
 
-    .ppc-dashboard-shoutout-meta strong {
+    .ppc-dashboard-shoutout-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    .ppc-dashboard-shoutout-name {
         color: #f8fafc !important;
-        font-size: 0.75rem;
+        font-size: 0.8rem;
         font-weight: 700;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
 
-    .ppc-dashboard-shoutout-meta small {
-        color: #94a3b8 !important;
-        font-size: 0.65rem;
-    }
-
     .ppc-dashboard-shoutout-sent-at {
-        align-items: center;
         color: #94a3b8 !important;
-        display: flex;
-        font-size: 0.625rem;
-        gap: 3px;
+        font-size: 0.675rem;
+        font-weight: 500;
         white-space: nowrap;
         flex: 0 0 auto;
     }
 
-    .ppc-dashboard-shoutout-sent-at svg {
-        height: 10px;
-        width: 10px;
-    }
-
     .ppc-dashboard-shoutout-message {
-        background: #000000 !important;
-        border: 1px solid #1e293b !important;
-        border-radius: 6px;
-        color: #f8fafc !important;
-        font-size: 0.75rem;
-        line-height: 1.35;
-        padding: 6px 9px;
-    }
-
-    .ppc-dashboard-shoutout-message p {
+        color: #cbd5e1 !important;
+        font-size: 0.775rem;
+        line-height: 1.45;
         margin: 0;
     }
 
     .ppc-dashboard-shoutout-footer {
         align-items: center;
         border-top: 1px solid #1e293b !important;
-        background: #000000 !important;
+        background: #0b1324 !important;
         color: #94a3b8 !important;
         display: flex;
-        font-size: 0.65rem;
-        gap: 5px;
-        padding: 6px 10px;
+        font-size: 0.7rem;
+        gap: 6px;
+        padding: 0.6rem 1rem;
         flex: 0 0 auto;
     }
 
     .ppc-dashboard-shoutout-dot {
-        background: #22c55e;
+        background: #3b82f6;
         border-radius: 50%;
         display: inline-block;
         height: 6px;
         width: 6px;
-        box-shadow: 0 0 6px #22c55e;
     }
 </style>
 
@@ -251,37 +231,31 @@
         <div class="ppc-dashboard-shoutout-header-title">
             <x-filament::icon icon="heroicon-o-chat-bubble-left-right" />
             <h2 id="ppc-shoutout-title">Shout Out Hall</h2>
-            <span class="ppc-dashboard-shoutout-tag">Live Feed</span>
+            <span class="ppc-dashboard-shoutout-tag">Live</span>
         </div>
         <button type="button" class="ppc-dashboard-shoutout-action" disabled title="Coming soon">
             <x-filament::icon icon="heroicon-o-paper-airplane" />
-            <span>Send Message</span>
+            <span>Post</span>
         </button>
     </header>
     <div class="ppc-dashboard-shoutout-feed" role="feed" aria-label="Recent Shout Out posts">
         @foreach ($shoutOutSamples as $shoutOut)
             <article class="ppc-dashboard-shoutout-item">
-                <div class="ppc-dashboard-shoutout-top">
-                    <div class="ppc-dashboard-shoutout-person">
-                        <span class="ppc-dashboard-shoutout-avatar" aria-hidden="true">{{ $shoutOut['initials'] }}</span>
-                        <div class="ppc-dashboard-shoutout-meta">
-                            <strong>{{ $shoutOut['name'] }}</strong>
-                            <small>{{ $shoutOut['role'] }}</small>
-                        </div>
+                <span class="ppc-dashboard-shoutout-avatar" aria-hidden="true">{{ $shoutOut['initials'] }}</span>
+                <div class="ppc-dashboard-shoutout-body">
+                    <div class="ppc-dashboard-shoutout-top">
+                        <strong class="ppc-dashboard-shoutout-name">{{ $shoutOut['name'] }}</strong>
+                        <time class="ppc-dashboard-shoutout-sent-at" datetime="{{ $shoutOut['sent_at']->toIso8601String() }}">
+                            {{ $shoutOut['sent_at']->format('M d, g:i A') }}
+                        </time>
                     </div>
-                    <time class="ppc-dashboard-shoutout-sent-at" datetime="{{ $shoutOut['sent_at']->toIso8601String() }}">
-                        <x-filament::icon icon="heroicon-o-clock" />
-                        {{ $shoutOut['sent_at']->format('M d, g:i A') }}
-                    </time>
-                </div>
-                <div class="ppc-dashboard-shoutout-message">
-                    <p>{{ $shoutOut['message'] }}</p>
+                    <p class="ppc-dashboard-shoutout-message">{{ $shoutOut['message'] }}</p>
                 </div>
             </article>
         @endforeach
     </div>
     <footer class="ppc-dashboard-shoutout-footer">
         <span class="ppc-dashboard-shoutout-dot" aria-hidden="true"></span>
-        <span>Recent employee shout-outs and team recognitions</span>
+        <span>Team recognitions &amp; announcements</span>
     </footer>
 </section>

@@ -112,25 +112,32 @@ trait ManagesEmployeeDetailsForm
             ->map(fn (string $name): string => strtoupper(substr($name, 0, 1)))
             ->take(2)
             ->implode('');
-        $age = $record->birthdate ? $record->birthdate->age.' year/s old' : 'Age not set';
+        $age = $record->birthdate ? $record->birthdate->age.' yrs old' : 'Birthdate not set';
+        $companyId = $record->company_id ?: 'No ID';
         $name = e($record->full_name);
 
         $avatar = $photoUrl
-            ? '<img src="'.e($photoUrl).'" alt="'.$name.'" style="width: 120px; height: 120px; border-radius: 999px; object-fit: cover; border: 2px solid rgba(96, 165, 250, .7);">'
-            : '<div style="width: 120px; height: 120px; border-radius: 999px; display: grid; place-items: center; background: rgba(37, 99, 235, .18); color: #60a5fa; font-size: 32px; font-weight: 800;">'.e($initials ?: 'NA').'</div>';
+            ? '<img src="'.e($photoUrl).'" alt="'.$name.'" style="width: 96px; height: 96px; border-radius: 999px; object-fit: cover; border: 2px solid rgba(96, 165, 250, 0.55); box-shadow: 0 4px 12px rgba(2, 6, 23, 0.4);">'
+            : '<div style="width: 96px; height: 96px; border-radius: 999px; display: grid; place-items: center; background: rgba(37, 99, 235, 0.2); border: 1.5px solid rgba(96, 165, 250, 0.45); color: #93c5fd; font-size: 28px; font-weight: 800;">'.e($initials ?: 'NA').'</div>';
 
         $photoActions = $photoUrl
-            ? '<div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;">'
-                .'<a href="'.e($photoUrl).'" target="_blank" rel="noopener noreferrer" style="border: 1px solid rgba(37, 99, 235, .45); border-radius: 6px; color: #2563eb; font-size: 12px; font-weight: 750; padding: 6px 11px; text-decoration: none;">View</a>'
-                .'<a href="'.e($photoUrl).'" download style="background: #2563eb; border: 1px solid #2563eb; border-radius: 6px; color: #fff; font-size: 12px; font-weight: 750; padding: 6px 11px; text-decoration: none;">Download</a>'
+            ? '<div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 4px;">'
+                .'<a href="'.e($photoUrl).'" target="_blank" rel="noopener noreferrer" style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(96, 165, 250, 0.4); border-radius: 7px; color: #dbeafe; font-size: 12px; font-weight: 700; padding: 5px 12px; text-decoration: none;">View Photo</a>'
+                .'<a href="'.e($photoUrl).'" download style="background: #2563eb; border: 1px solid #3b82f6; border-radius: 7px; color: #ffffff; font-size: 12px; font-weight: 700; padding: 5px 12px; text-decoration: none;">Download</a>'
                 .'</div>'
             : '';
 
         return new HtmlString(
-            '<div style="display: grid; place-items: center; gap: 10px; padding: 12px;">'
+            '<div class="employee-profile-preview-card">'
             .$avatar
-            .'<div style="text-align: center;"><div style="font-weight: 800;">'.$name.'</div>'
-            .'<div style="color: #94a3b8; font-size: 13px;">'.e($age).'</div></div>'
+            .'<div style="text-align: center; display: grid; gap: 4px;">'
+            .'<div style="font-weight: 800; font-size: 15px; color: #ffffff;">'.$name.'</div>'
+            .'<div style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: #94a3b8;">'
+            .'<span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: 700; color: #93c5fd; background: rgba(37, 99, 235, 0.18); border: 1px solid rgba(96, 165, 250, 0.35); border-radius: 5px; padding: 1px 6px;">'.e($companyId).'</span>'
+            .'<span>&middot;</span>'
+            .'<span>'.e($age).'</span>'
+            .'</div>'
+            .'</div>'
             .$photoActions
             .'</div>'
         );
@@ -139,7 +146,7 @@ trait ManagesEmployeeDetailsForm
     protected function employmentTypeChangeSummary(?ModelsEmployee $record): HtmlString
     {
         if (! $record) {
-            return new HtmlString('<div style="color:#64748b;">No employee selected.</div>');
+            return new HtmlString('<div class="employee-empty-notice">No employee selected.</div>');
         }
 
         $change = $record->employmentTypeChanges()
@@ -148,18 +155,18 @@ trait ManagesEmployeeDetailsForm
 
         if (! $change) {
             return new HtmlString(
-                '<div style="color:#64748b;font-size:13px;">No dated employment type change has been recorded yet.</div>'
+                '<div class="employee-empty-notice">No dated employment type change has been recorded yet.</div>'
             );
         }
 
         $changedBy = $change->changedBy?->username ?: $change->changedBy?->name ?: 'System';
 
         return new HtmlString(
-            '<div style="display:grid;gap:5px;padding:12px;border:1px solid rgba(148,163,184,.28);border-radius:8px;">'
-            .'<div style="font-size:12px;color:#64748b;">Latest employment type change</div>'
-            .'<div style="font-weight:700;">Effective '.e($change->effective_date?->format('M d, Y') ?? '-').'</div>'
-            .'<div style="font-size:13px;color:#64748b;">'.nl2br(e($change->explanation ?: 'No explanation provided.')).'</div>'
-            .'<div style="font-size:12px;color:#94a3b8;">Recorded by '.e($changedBy).'</div>'
+            '<div class="employee-change-summary-card">'
+            .'<div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #60a5fa;">Latest Employment Change</div>'
+            .'<div style="font-weight: 700; font-size: 14px; color: #f8fafc;">Effective '.e($change->effective_date?->format('M d, Y') ?? '-').'</div>'
+            .'<div style="font-size: 13px; color: #cbd5e1; line-height: 1.45;">'.nl2br(e($change->explanation ?: 'No explanation provided.')).'</div>'
+            .'<div style="font-size: 12px; color: #94a3b8;">Recorded by '.e($changedBy).'</div>'
             .'</div>'
         );
     }
@@ -356,13 +363,13 @@ trait ManagesEmployeeDetailsForm
     protected function deductionSummary(?ModelsEmployee $record): HtmlString
     {
         if (! $record) {
-            return new HtmlString('<div style="color:#64748b;">No employee selected.</div>');
+            return new HtmlString('<div class="employee-empty-notice">No employee selected.</div>');
         }
 
         $deductions = app(EmployeeDeductionService::class)->activeEmployeeDeductions($record);
 
         if ($deductions->isEmpty()) {
-            return new HtmlString('<div style="color:#64748b;">No deductions linked to this employee.</div>');
+            return new HtmlString('<div class="employee-empty-notice">No active deductions linked to this employee.</div>');
         }
 
         $rows = $deductions
@@ -375,24 +382,24 @@ trait ManagesEmployeeDetailsForm
                     : 'Permanent';
 
                 return '<tr>'
-                    .'<td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.25);">'.e($category).'</td>'
-                    .'<td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.25);font-weight:700;">'.e($deduction?->title ?? 'Unknown').'</td>'
-                    .'<td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.25);">'.e($deduction?->description ?: '-').'</td>'
-                    .'<td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.25);text-align:right;">'.number_format((float) $employeeDeduction->amount, 2).'</td>'
-                    .'<td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.25);">'.e($term).'</td>'
+                    .'<td>'.e($category).'</td>'
+                    .'<td style="font-weight:700;color:#ffffff;">'.e($deduction?->title ?? 'Unknown').'</td>'
+                    .'<td>'.e($deduction?->description ?: '-').'</td>'
+                    .'<td style="text-align:right;font-weight:600;color:#93c5fd;">₱'.number_format((float) $employeeDeduction->amount, 2).'</td>'
+                    .'<td>'.e($term).'</td>'
                     .'</tr>';
             })
             ->implode('');
 
         return new HtmlString(
-            '<div class="employee-deductions-table" style="overflow:auto;">'
+            '<div class="employee-deductions-table" style="overflow-x:auto;">'
             .'<table style="width:100%;border-collapse:collapse;font-size:13px;">'
             .'<thead><tr>'
-            .'<th style="padding:8px;text-align:left;border-bottom:1px solid rgba(148,163,184,.35);">Group</th>'
-            .'<th style="padding:8px;text-align:left;border-bottom:1px solid rgba(148,163,184,.35);">Deduction</th>'
-            .'<th style="padding:8px;text-align:left;border-bottom:1px solid rgba(148,163,184,.35);">Description</th>'
-            .'<th style="padding:8px;text-align:right;border-bottom:1px solid rgba(148,163,184,.35);">Amount</th>'
-            .'<th style="padding:8px;text-align:left;border-bottom:1px solid rgba(148,163,184,.35);">Terms</th>'
+            .'<th style="text-align:left;">Group</th>'
+            .'<th style="text-align:left;">Deduction</th>'
+            .'<th style="text-align:left;">Description</th>'
+            .'<th style="text-align:right;">Amount</th>'
+            .'<th style="text-align:left;">Terms</th>'
             .'</tr></thead><tbody>'.$rows.'</tbody></table></div>'
         );
     }
@@ -400,7 +407,7 @@ trait ManagesEmployeeDetailsForm
     protected function loanSummary(?ModelsEmployee $record): HtmlString
     {
         if (! $record) {
-            return new HtmlString('<div style="color:#64748b;">No employee selected.</div>');
+            return new HtmlString('<div class="employee-empty-notice">No employee selected.</div>');
         }
 
         $loans = EmployeeLoan::query()
@@ -411,43 +418,43 @@ trait ManagesEmployeeDetailsForm
             ->get();
 
         if ($loans->isEmpty()) {
-            return new HtmlString('<div style="color:#64748b;">No loans recorded for this employee.</div>');
+            return new HtmlString('<div class="employee-empty-notice">No loans recorded for this employee.</div>');
         }
 
-        $money = fn (mixed $amount): string => number_format((float) $amount, 2);
+        $money = fn (mixed $amount): string => '₱'.number_format((float) $amount, 2);
         $rows = $loans
             ->map(function (EmployeeLoan $loan) use ($money): string {
                 return '<tr>'
-                    .'<td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.25);font-weight:700;">'.e($loan->loan_type).'</td>'
-                    .'<td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.25);text-align:right;">'.$money($loan->loan_amount).'</td>'
-                    .'<td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.25);text-align:right;">'.$money($loan->loan_interest).'</td>'
-                    .'<td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.25);text-align:right;">'.$money($loan->total_amount).'</td>'
-                    .'<td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.25);text-align:right;">'.$money($loan->payment_amount).'</td>'
-                    .'<td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.25);text-align:right;">'.$money($loan->balance_amount).'</td>'
-                    .'<td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.25);">'.e($loan->loan_terms_months.' '.$loan->terms_label).'</td>'
-                    .'<td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.25);">'.e($loan->schedule).'</td>'
-                    .'<td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.25);">'.e(optional($loan->loan_date)->format('M d, Y') ?: '-').'</td>'
-                    .'<td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.25);">'.e($loan->amortizationStartPayrollPeriod?->title ?: '-').'</td>'
-                    .'<td style="padding:8px;border-bottom:1px solid rgba(148,163,184,.25);">'.e($loan->status).'</td>'
+                    .'<td style="font-weight:700;color:#ffffff;">'.e($loan->loan_type).'</td>'
+                    .'<td style="text-align:right;">'.$money($loan->loan_amount).'</td>'
+                    .'<td style="text-align:right;">'.$money($loan->loan_interest).'</td>'
+                    .'<td style="text-align:right;font-weight:600;">'.$money($loan->total_amount).'</td>'
+                    .'<td style="text-align:right;">'.$money($loan->payment_amount).'</td>'
+                    .'<td style="text-align:right;font-weight:700;color:#93c5fd;">'.$money($loan->balance_amount).'</td>'
+                    .'<td>'.e($loan->loan_terms_months.' '.$loan->terms_label).'</td>'
+                    .'<td>'.e($loan->schedule).'</td>'
+                    .'<td>'.e(optional($loan->loan_date)->format('M d, Y') ?: '-').'</td>'
+                    .'<td>'.e($loan->amortizationStartPayrollPeriod?->title ?: '-').'</td>'
+                    .'<td><span class="employee-loan-status-pill">'.e($loan->status).'</span></td>'
                     .'</tr>';
             })
             ->implode('');
 
         return new HtmlString(
-            '<div class="employee-loans-table" style="overflow:auto;">'
+            '<div class="employee-loans-table" style="overflow-x:auto;">'
             .'<table style="width:100%;border-collapse:collapse;font-size:13px;">'
             .'<thead><tr>'
-            .'<th style="padding:8px;text-align:left;border-bottom:1px solid rgba(148,163,184,.35);">Loan Type</th>'
-            .'<th style="padding:8px;text-align:right;border-bottom:1px solid rgba(148,163,184,.35);">Amount</th>'
-            .'<th style="padding:8px;text-align:right;border-bottom:1px solid rgba(148,163,184,.35);">Total Interest</th>'
-            .'<th style="padding:8px;text-align:right;border-bottom:1px solid rgba(148,163,184,.35);">Total</th>'
-            .'<th style="padding:8px;text-align:right;border-bottom:1px solid rgba(148,163,184,.35);">Payment</th>'
-            .'<th style="padding:8px;text-align:right;border-bottom:1px solid rgba(148,163,184,.35);">Balance</th>'
-            .'<th style="padding:8px;text-align:left;border-bottom:1px solid rgba(148,163,184,.35);">Terms</th>'
-            .'<th style="padding:8px;text-align:left;border-bottom:1px solid rgba(148,163,184,.35);">Schedule</th>'
-            .'<th style="padding:8px;text-align:left;border-bottom:1px solid rgba(148,163,184,.35);">Loan Date</th>'
-            .'<th style="padding:8px;text-align:left;border-bottom:1px solid rgba(148,163,184,.35);">Amortization Start</th>'
-            .'<th style="padding:8px;text-align:left;border-bottom:1px solid rgba(148,163,184,.35);">Status</th>'
+            .'<th style="text-align:left;">Loan Type</th>'
+            .'<th style="text-align:right;">Amount</th>'
+            .'<th style="text-align:right;">Interest</th>'
+            .'<th style="text-align:right;">Total</th>'
+            .'<th style="text-align:right;">Payment</th>'
+            .'<th style="text-align:right;">Balance</th>'
+            .'<th style="text-align:left;">Terms</th>'
+            .'<th style="text-align:left;">Schedule</th>'
+            .'<th style="text-align:left;">Loan Date</th>'
+            .'<th style="text-align:left;">Amortization Start</th>'
+            .'<th style="text-align:left;">Status</th>'
             .'</tr></thead><tbody>'.$rows.'</tbody></table></div>'
         );
     }

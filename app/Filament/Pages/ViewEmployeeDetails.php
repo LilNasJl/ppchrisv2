@@ -93,8 +93,9 @@ class ViewEmployeeDetails extends Page implements HasForms
                 ->color('gray'),
 
             Action::make('edit')
-                ->label('Edit')
+                ->label('Edit Profile')
                 ->icon(Heroicon::PencilSquare)
+                ->color('primary')
                 ->url(fn (): string => EditEmployeeDetails::getUrl([
                     'employeeId' => $this->employeeRecord?->publicKey(),
                     'returnUrl' => $this->getReturnUrl(),

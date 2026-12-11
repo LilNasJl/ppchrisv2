@@ -10,13 +10,13 @@ use Illuminate\Support\Facades\DB;
 
 class DepartmentEmployeeCountChart extends ChartWidget
 {
-    protected ?string $heading = 'Total Employees by Department';
+    protected ?string $heading = 'Employees by Department';
 
-    protected ?string $description = 'Employee account headcount by department, including ended employment.';
+    protected ?string $description = null;
 
     protected int|string|array $columnSpan = 1;
 
-    protected ?string $maxHeight = '240px';
+    protected ?string $maxHeight = '235px';
 
     protected function getData(): array
     {
@@ -39,13 +39,18 @@ class DepartmentEmployeeCountChart extends ChartWidget
                 [
                     'label' => 'Employees',
                     'data' => $departments->pluck('employee_count')->all(),
-                    'backgroundColor' => '#2563eb',
-                    'borderColor' => '#1d4ed8',
-                    'borderWidth' => 1,
-                    'borderRadius' => 4,
+                    'backgroundColor' => '#3b82f6',
+                    'borderColor' => '#2563eb',
+                    'borderWidth' => 0,
+                    'borderRadius' => 5,
+                    'maxBarThickness' => 18,
                 ],
             ],
-            'labels' => $departments->map(fn (Department $department): string => $department->name ?: 'Unnamed Department')->all(),
+            'labels' => $departments->map(function (Department $department): string {
+                $name = trim((string) ($department->name ?: 'Unnamed'));
+
+                return trim((string) preg_replace('/\s+Department$/i', '', $name)) ?: $name;
+            })->all(),
         ];
     }
 
@@ -59,9 +64,15 @@ class DepartmentEmployeeCountChart extends ChartWidget
             'scales' => [
                 'x' => [
                     'beginAtZero' => true,
-                    'ticks' => ['precision' => 0],
+                    'ticks' => ['precision' => 0, 'color' => '#94a3b8', 'font' => ['size' => 11]],
+                    'grid' => ['color' => 'rgba(148, 163, 184, 0.12)'],
+                    'border' => ['display' => false],
                 ],
-                'y' => ['grid' => ['display' => false]],
+                'y' => [
+                    'ticks' => ['color' => '#cbd5e1', 'font' => ['size' => 11, 'weight' => '500']],
+                    'grid' => ['display' => false],
+                    'border' => ['display' => false],
+                ],
             ],
         ];
     }

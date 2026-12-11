@@ -37,22 +37,22 @@ class DashboardCard extends StatsOverviewWidget
             ->count();
 
         return [
-            Stat::make('Total Employee', $this->coloredValue($totalEmployees, '#2563eb'))
+            Stat::make('Total Employee', $this->coloredValue($totalEmployees, '#ffffff'))
                 ->icon('heroicon-s-users')
                 ->color('primary')
-                ->extraAttributes(['data-dashboard-kpi' => 'total-employees']),
+                ->extraAttributes(['data-dashboard-kpi' => 'total-employees', 'class' => 'ppc-stat-card ppc-stat-blue']),
 
-            Stat::make('Head Count Growth', $this->coloredValue($this->signedCount($this->headCountGrowthThisMonth()), '#0284c7'))
+            Stat::make('Head Count Growth', $this->coloredValue($this->signedCount($this->headCountGrowthThisMonth()), '#38bdf8'))
                 ->icon('heroicon-s-user-plus')
                 ->color('info')
-                ->extraAttributes(['data-dashboard-kpi' => 'head-count-growth']),
+                ->extraAttributes(['data-dashboard-kpi' => 'head-count-growth', 'class' => 'ppc-stat-card ppc-stat-sky']),
 
-            Stat::make('Over All Attrition Rate', $this->coloredValue($this->attritionRate($this->combinedAttritionTypes()), '#dc2626'))
+            Stat::make('Over All Attrition Rate', $this->coloredValue($this->attritionRate($this->combinedAttritionTypes()), '#f87171'))
                 ->icon('heroicon-s-arrow-trending-down')
                 ->color('danger')
                 ->extraAttributes([
                     'data-dashboard-kpi' => 'attrition-rate',
-                    'class' => 'cursor-pointer transition hover:ring-2 hover:ring-danger-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-500/70',
+                    'class' => 'ppc-stat-card ppc-stat-rose cursor-pointer transition',
                     'role' => 'button',
                     'tabindex' => '0',
                     'wire:click' => 'openAttritionBreakdown',
@@ -60,10 +60,10 @@ class DashboardCard extends StatsOverviewWidget
                     'wire:keydown.space.prevent' => 'openAttritionBreakdown',
                 ]),
 
-            Stat::make('Avg. Employee Tenure', $this->coloredValue($this->averageTenureYears(), '#0ea5e9'))
+            Stat::make('Avg. Employee Tenure', $this->coloredValue($this->averageTenureYears(), '#ffffff'))
                 ->icon('heroicon-s-clock')
                 ->color('info')
-                ->extraAttributes(['data-dashboard-kpi' => 'average-tenure']),
+                ->extraAttributes(['data-dashboard-kpi' => 'average-tenure', 'class' => 'ppc-stat-card ppc-stat-slate']),
         ];
     }
 

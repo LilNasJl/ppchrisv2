@@ -1,7 +1,9 @@
 <section class="ppc-birthday-highlights" aria-labelledby="ppc-birthday-highlights-title" data-dashboard-birthday="true">
     <header class="ppc-birthday-highlights-header">
         <div class="ppc-birthday-highlights-title-wrap">
-            <x-filament::icon icon="heroicon-s-cake" />
+            <span class="ppc-highlight-icon-badge ppc-highlight-icon-badge--amber" aria-hidden="true">
+                <x-filament::icon icon="heroicon-s-cake" />
+            </span>
             <h3 id="ppc-birthday-highlights-title">
                 @if ($birthdayEmployees->isNotEmpty())
                     Today's Birthday Celebrant{{ $birthdayEmployees->count() > 1 ? 's' : '' }}
@@ -9,16 +11,18 @@
                     Birthday Highlights
                 @endif
             </h3>
-            <span class="ppc-birthday-highlights-tag">
-                {{ $today->format('D, M j, Y') }}
-            </span>
+            @if ($birthdayEmployees->isEmpty())
+                <span class="ppc-highlight-inline-dot" aria-hidden="true">&middot;</span>
+                <p class="ppc-highlight-inline-empty">No employee birthdays today.</p>
+            @else
+                <span class="ppc-birthday-highlights-tag">{{ $today->format('M j, Y') }}</span>
+            @endif
         </div>
 
         @if ($calendarUrl)
             <a href="{{ $calendarUrl }}" class="ppc-birthday-highlights-link" title="Open Birthday Calendar">
                 <x-filament::icon icon="heroicon-m-calendar" />
-                <span>Birthday Calendar</span>
-                <x-filament::icon icon="heroicon-m-arrow-right" class="h-3 w-3" />
+                <span>Calendar</span>
             </a>
         @endif
     </header>
@@ -56,25 +60,15 @@
                 </div>
             @endforeach
         </div>
-    @else
-        <div class="ppc-birthday-empty-row">
-            <div class="ppc-birthday-empty-info">
-                <x-filament::icon icon="heroicon-o-cake" class="h-4 w-4 text-slate-400" />
-                <p class="ppc-birthday-empty">No employee birthdays today.</p>
-            </div>
-        </div>
     @endif
 
     @if ($upcomingBirthdays->isNotEmpty())
         <div class="ppc-birthday-upcoming-strip">
-            <span class="ppc-birthday-upcoming-title">
-                <x-filament::icon icon="heroicon-o-clock" class="h-3 w-3 inline" />
-                Upcoming:
-            </span>
+            <span class="ppc-birthday-upcoming-title">Upcoming</span>
             @foreach ($upcomingBirthdays as $upcoming)
-                <span class="ppc-birthday-upcoming-pill" title="{{ $upcoming['designation'] }} ({{ $upcoming['branch'] }})">
+                <span class="ppc-birthday-upcoming-pill" title="{{ ($upcoming['full_name'] ?? $upcoming['name']) }} — {{ $upcoming['designation'] }} ({{ $upcoming['branch'] }})">
                     <strong>{{ $upcoming['name'] }}</strong>
-                    <span>{{ $upcoming['date'] }} ({{ $upcoming['relative'] }})</span>
+                    <span>{{ $upcoming['date'] }}</span>
                 </span>
             @endforeach
         </div>

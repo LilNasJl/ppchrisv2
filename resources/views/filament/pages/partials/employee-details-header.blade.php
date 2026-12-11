@@ -1,10 +1,12 @@
 <div class="master-data-toolbar">
     <div class="master-data-header-copy">
         <div class="master-data-eyebrow">WORKFORCE RECORDS</div>
-        <h1 class="master-data-title">{{ $branch ? $branch->branch_name : 'Master Data' }}</h1>
-        <p class="master-data-subtitle">
-            {{ $branch ? 'Employee accounts assigned to this branch.' : 'Employee profiles, assignments, and account records.' }}
-        </p>
+        <div class="master-data-title-row">
+            <h1 class="master-data-title">{{ $branch ? $branch->branch_name : 'Master Data' }}</h1>
+            @if ($branch)
+                <span class="master-data-branch-pill">Branch View</span>
+            @endif
+        </div>
     </div>
 
     <div class="master-data-header-controls">

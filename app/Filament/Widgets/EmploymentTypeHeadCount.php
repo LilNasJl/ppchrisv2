@@ -47,15 +47,27 @@ class EmploymentTypeHeadCount extends ChartWidget
                     'label' => 'Employees',
                     'data' => [$male, $female, $unspecified],
                     'backgroundColor' => [
-                        '#2563eb',
+                        '#3b82f6',
                         '#38bdf8',
-                        '#94a3b8',
+                        '#64748b',
                     ],
-                    'borderColor' => '#ffffff',
+                    'borderColor' => '#0f172a',
                     'borderWidth' => 2,
                 ],
             ],
             'labels' => ['Male', 'Female', 'Unspecified'],
+        ];
+    }
+
+    protected function getOptions(): array
+    {
+        return [
+            'plugins' => [
+                'legend' => [
+                    'position' => 'bottom',
+                    'labels' => ['color' => '#cbd5e1', 'usePointStyle' => true],
+                ],
+            ],
         ];
     }
 

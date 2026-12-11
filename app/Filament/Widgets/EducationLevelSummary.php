@@ -58,6 +58,24 @@ class EducationLevelSummary extends ChartWidget
         ];
     }
 
+    protected function getOptions(): array
+    {
+        return [
+            'plugins' => [
+                'legend' => [
+                    'position' => 'bottom',
+                    'labels' => ['color' => '#cbd5e1', 'usePointStyle' => true],
+                ],
+            ],
+            'scales' => [
+                'r' => [
+                    'ticks' => ['color' => '#94a3b8', 'backdropColor' => 'transparent'],
+                    'grid' => ['color' => 'rgba(148, 163, 184, 0.14)'],
+                ],
+            ],
+        ];
+    }
+
     protected function getType(): string
     {
         return 'polarArea';

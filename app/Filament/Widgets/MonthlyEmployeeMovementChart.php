@@ -13,7 +13,7 @@ class MonthlyEmployeeMovementChart extends ChartWidget
 {
     protected ?string $heading = 'New Hires and Exits by Month';
 
-    protected ?string $description = 'Monthly totals use hire dates and recorded employment end dates.';
+    protected ?string $description = null;
 
     protected int|string|array $columnSpan = 1;
 
@@ -80,18 +80,20 @@ class MonthlyEmployeeMovementChart extends ChartWidget
                 [
                     'label' => 'New Hires',
                     'data' => array_values($hireCounts),
-                    'backgroundColor' => '#2563eb',
-                    'borderColor' => '#1d4ed8',
-                    'borderWidth' => 1,
+                    'backgroundColor' => '#3b82f6',
+                    'borderColor' => '#2563eb',
+                    'borderWidth' => 0,
                     'borderRadius' => 4,
+                    'maxBarThickness' => 14,
                 ],
                 [
-                    'label' => 'Resigned / Exits',
+                    'label' => 'Exits',
                     'data' => array_values($exitCounts),
                     'backgroundColor' => '#f97316',
-                    'borderColor' => '#c2410c',
-                    'borderWidth' => 1,
+                    'borderColor' => '#ea580c',
+                    'borderWidth' => 0,
                     'borderRadius' => 4,
+                    'maxBarThickness' => 14,
                 ],
             ],
             'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
@@ -105,12 +107,32 @@ class MonthlyEmployeeMovementChart extends ChartWidget
                 'mode' => 'index',
                 'intersect' => false,
             ],
+            'plugins' => [
+                'legend' => [
+                    'position' => 'top',
+                    'align' => 'end',
+                    'labels' => [
+                        'color' => '#e2e8f0',
+                        'boxWidth' => 10,
+                        'boxHeight' => 10,
+                        'usePointStyle' => true,
+                        'pointStyle' => 'circle',
+                        'font' => ['size' => 11, 'weight' => '600'],
+                    ],
+                ],
+            ],
             'scales' => [
                 'y' => [
                     'beginAtZero' => true,
-                    'ticks' => ['precision' => 0],
+                    'ticks' => ['precision' => 0, 'color' => '#94a3b8', 'font' => ['size' => 11]],
+                    'grid' => ['color' => 'rgba(148, 163, 184, 0.12)'],
+                    'border' => ['display' => false],
                 ],
-                'x' => ['grid' => ['display' => false]],
+                'x' => [
+                    'ticks' => ['color' => '#cbd5e1', 'font' => ['size' => 11]],
+                    'grid' => ['display' => false],
+                    'border' => ['display' => false],
+                ],
             ],
         ];
     }

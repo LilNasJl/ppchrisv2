@@ -16,7 +16,7 @@ class OvertimeLogHoursChart extends ChartWidget
 
     public ?array $filters = [];
 
-    protected ?string $description = 'Approved, rejected, and pending overtime and early time-in hours.';
+    protected ?string $description = null;
 
     protected int|string|array $columnSpan = 1;
 
@@ -78,10 +78,10 @@ class OvertimeLogHoursChart extends ChartWidget
                     fn (int $minutes): float => round($minutes / 60, 2),
                     [$approvedOvertime, $approvedEarlyTimeIn, $rejectedOvertime, $rejectedEarlyTimeIn, $pendingOvertime, $pendingEarlyTimeIn],
                 ),
-                'backgroundColor' => ['#16a34a', '#2563eb', '#f97316', '#dc2626', '#eab308', '#8b5cf6'],
-                'borderColor' => ['#15803d', '#1d4ed8', '#c2410c', '#b91c1c', '#ca8a04', '#7c3aed'],
-                'borderWidth' => 1,
-                'borderRadius' => 4,
+                'backgroundColor' => ['#10b981', '#3b82f6', '#ef4444', '#f87171', '#f59e0b', '#60a5fa'],
+                'borderWidth' => 0,
+                'borderRadius' => 5,
+                'maxBarThickness' => 16,
             ]],
             'labels' => [
                 'Approved Overtime',
@@ -102,9 +102,15 @@ class OvertimeLogHoursChart extends ChartWidget
             'scales' => [
                 'x' => [
                     'beginAtZero' => true,
-                    'title' => ['display' => true, 'text' => 'Hours'],
+                    'ticks' => ['color' => '#94a3b8', 'font' => ['size' => 11]],
+                    'grid' => ['color' => 'rgba(148, 163, 184, 0.12)'],
+                    'border' => ['display' => false],
                 ],
-                'y' => ['grid' => ['display' => false]],
+                'y' => [
+                    'ticks' => ['color' => '#cbd5e1', 'font' => ['size' => 11, 'weight' => '500']],
+                    'grid' => ['display' => false],
+                    'border' => ['display' => false],
+                ],
             ],
         ];
     }

@@ -8,10 +8,20 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Support\Enums\Width;
+use Override;
 
 class EditUser extends EditRecord
 {
     protected static string $resource = UserResource::class;
+
+    protected string $view = 'filament.resources.users.pages.edit-user';
+
+    #[Override]
+    public function getMaxContentWidth(): Width|string|null
+    {
+        return Width::Full;
+    }
 
     public function mount(int|string $record): void
     {

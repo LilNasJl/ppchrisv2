@@ -2,6 +2,9 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Pages\EmployeeDetails;
+use App\Filament\Pages\InactiveEmployeeDetails;
+use App\Filament\Pages\ManageTickets;
 use App\Models\Employee;
 use App\Models\Ticket;
 use Filament\Support\Icons\Heroicon;
@@ -48,22 +51,34 @@ class EmployeeStatusSummary extends StatsOverviewWidget
             ->where('status', Ticket::STATUS_PENDING)
             ->count();
 
+        $employeeUrl = class_exists(EmployeeDetails::class) ? EmployeeDetails::getUrl() : null;
+        $inactiveUrl = class_exists(InactiveEmployeeDetails::class) ? InactiveEmployeeDetails::getUrl() : $employeeUrl;
+        $ticketsUrl = class_exists(ManageTickets::class) ? ManageTickets::getUrl() : null;
+
         return [
             Stat::make('Active Employees', number_format($activeEmployees))
                 ->icon(Heroicon::Users)
-                ->color('success'),
+                ->color('primary')
+                ->url($employeeUrl)
+                ->extraAttributes(['class' => 'ppc-stat-card ppc-stat-blue']),
 
             Stat::make('Probationary', number_format($probationaryEmployees))
                 ->icon(Heroicon::Clock)
-                ->color('warning'),
+                ->color('info')
+                ->url($employeeUrl)
+                ->extraAttributes(['class' => 'ppc-stat-card ppc-stat-sky']),
 
             Stat::make('Resigned', number_format($resignedEmployees))
                 ->icon(Heroicon::UserMinus)
-                ->color('danger'),
+                ->color('gray')
+                ->url($inactiveUrl)
+                ->extraAttributes(['class' => 'ppc-stat-card ppc-stat-slate']),
 
             Stat::make('Pending Tickets', number_format($pendingTickets))
                 ->icon(Heroicon::ChatBubbleLeftRight)
-                ->color('warning'),
+                ->color('warning')
+                ->url($ticketsUrl)
+                ->extraAttributes(['class' => 'ppc-stat-card ppc-stat-amber']),
         ];
     }
 

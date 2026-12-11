@@ -55,6 +55,26 @@ class HeadCountPerDept extends ChartWidget
         ];
     }
 
+    protected function getOptions(): array
+    {
+        return [
+            'plugins' => ['legend' => ['display' => false]],
+            'scales' => [
+                'y' => [
+                    'beginAtZero' => true,
+                    'ticks' => ['precision' => 0, 'color' => '#94a3b8'],
+                    'grid' => ['color' => 'rgba(148, 163, 184, 0.12)'],
+                    'border' => ['display' => false],
+                ],
+                'x' => [
+                    'ticks' => ['color' => '#cbd5e1'],
+                    'grid' => ['display' => false],
+                    'border' => ['display' => false],
+                ],
+            ],
+        ];
+    }
+
     protected function getType(): string
     {
         return 'bar';

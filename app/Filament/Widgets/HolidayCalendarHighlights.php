@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Pages\HolidayCalendar;
 use App\Models\Holiday;
 use Filament\Widgets\Widget;
 
@@ -30,6 +31,7 @@ class HolidayCalendarHighlights extends Widget
                 })
                 ->orderBy('title')
                 ->get(),
+            'calendarUrl' => class_exists(HolidayCalendar::class) ? HolidayCalendar::getUrl() : null,
         ];
     }
 }

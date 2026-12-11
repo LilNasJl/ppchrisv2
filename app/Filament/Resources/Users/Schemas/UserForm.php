@@ -21,19 +21,18 @@ class UserForm
     public static function configure(Schema $schema): Schema
     {
         return $schema
+            ->columns(1)
             ->components([
-                // Employee Details (entangled with 'employee' relationship)
+                // Employee Details (entangled with 'employee' relationship, 12-col full-width grid)
                 Group::make([
-                    // 1. Personal Information
+                    // Row 1 (Full Width 12/12): Personal Information
                     Section::make('Personal Information')
-                        ->description('Core employee identity, legal names, and contact details.')
                         ->icon(Heroicon::User)
                         ->schema([
                             TextInput::make('uid')
                                 ->label('Employee ID')
                                 ->prefix('PF-')
-                                ->placeholder('0001')
-                                ->helperText('Numeric ID only (prefix PF- is added automatically).')
+                                ->placeholder('0001 (numbers only)')
                                 ->required()
                                 ->maxLength(20)
                                 ->live(onBlur: true)
@@ -47,21 +46,20 @@ class UserForm
                                 ->validationMessages([
                                     'regex' => 'The employee ID must contain numbers only.',
                                     'unique' => 'This employee ID is already registered.',
-                                ])
-                                ->columnSpanFull(),
+                                ]),
 
                             TextInput::make('firstname')
                                 ->label('First Name')
-                                ->placeholder('e.g., Juan')
+                                ->placeholder('Juan')
                                 ->required(),
 
                             TextInput::make('middlename')
                                 ->label('Middle Name')
-                                ->placeholder('e.g., Dela (optional)'),
+                                ->placeholder('Optional'),
 
                             TextInput::make('lastname')
                                 ->label('Last Name')
-                                ->placeholder('e.g., Cruz')
+                                ->placeholder('Cruz')
                                 ->required(),
 
                             DatePicker::make('birthdate')
@@ -99,22 +97,22 @@ class UserForm
                                 ->regex('/^09\d{9}$/')
                                 ->validationMessages([
                                     'regex' => 'The mobile number must start with 09 and be exactly 11 digits.',
-                                ])
-                                ->columnSpan(['default' => 1, 'md' => 1]),
+                                ]),
 
                             TextInput::make('address')
                                 ->label('Permanent Address')
-                                ->placeholder('e.g., Tagum City, Davao del Norte')
-                                ->columnSpan(['default' => 1, 'md' => 2]),
+                                ->placeholder('Street, Barangay, City / Municipality, Province')
+                                ->columnSpanFull(),
                         ])
                         ->columns([
                             'default' => 1,
-                            'md' => 3,
-                        ]),
+                            'sm' => 2,
+                            'lg' => 4,
+                        ])
+                        ->columnSpanFull(),
 
-                    // 2. Work Assignment & Designation
+                    // Row 2 Left (6/12): Work Assignment & Designation
                     Section::make('Work Assignment & Designation')
-                        ->description('Organizational unit, station branch, and employment status.')
                         ->icon(Heroicon::Briefcase)
                         ->schema([
                             Select::make('branch_id')
@@ -153,12 +151,15 @@ class UserForm
                         ])
                         ->columns([
                             'default' => 1,
-                            'md' => 2,
+                            'sm' => 2,
+                        ])
+                        ->columnSpan([
+                            'default' => 1,
+                            'lg' => 6,
                         ]),
 
-                    // 3. Compensation & Payroll
+                    // Row 2 Right (6/12): Compensation & Payroll
                     Section::make('Compensation & Payroll')
-                        ->description('Rate structure, schedule profile, and payment mechanism.')
                         ->icon(Heroicon::Banknotes)
                         ->schema([
                             Select::make('rate_type')
@@ -198,8 +199,7 @@ class UserForm
                                 ->numeric()
                                 ->minValue(0)
                                 ->prefix('₱')
-                                ->placeholder('0.00')
-                                ->helperText('Basis: 26 regular work days/month.')
+                                ->placeholder('0.00 (26 days/mo)')
                                 ->live(onBlur: true)
                                 ->visible(fn (Get $get): bool => $get('rate_type') === 'monthly')
                                 ->afterStateUpdated(fn (Set $set, mixed $state): mixed => $set('daily_rate', filled($state) && (float) $state > 0
@@ -208,12 +208,11 @@ class UserForm
                                 ->required(fn (Get $get): bool => $get('rate_type') === 'monthly'),
 
                             TextInput::make('daily_rate')
-                                ->label('Daily Rate')
+                                ->label(fn (Get $get): string => $get('rate_type') === 'monthly' ? 'Daily Rate (Auto ÷ 26)' : 'Daily Rate')
                                 ->numeric()
                                 ->minValue(0)
                                 ->prefix('₱')
                                 ->placeholder('0.00')
-                                ->helperText(fn (Get $get): string => $get('rate_type') === 'monthly' ? 'Auto-calculated: Monthly ÷ 26.' : 'Enter standard daily working rate.')
                                 ->readOnly(fn (Get $get): bool => $get('rate_type') === 'monthly')
                                 ->dehydrated(true)
                                 ->required(fn (Get $get): bool => $get('rate_type') === 'daily'),
@@ -225,67 +224,79 @@ class UserForm
                                 ->prefix('₱')
                                 ->placeholder('0.00')
                                 ->default(0)
-                                ->helperText('Standard non-taxable or regular allowance.')
-                                ->dehydrateStateUsing(fn ($state) => $state ?? 0),
+                                ->dehydrateStateUsing(fn ($state) => $state ?? 0)
+                                ->columnSpan(fn (Get $get): array => [
+                                    'default' => 1,
+                                    'sm' => $get('rate_type') === 'monthly' ? 1 : 2,
+                                ]),
                         ])
                         ->columns([
                             'default' => 1,
-                            'md' => 3,
+                            'sm' => 2,
+                        ])
+                        ->columnSpan([
+                            'default' => 1,
+                            'lg' => 6,
                         ]),
 
-                    // 4. Statutory & Government Identification
+                    // Row 3 (Full Width 12/12): Statutory & Government Identification
                     Section::make('Statutory & Government Identification')
-                        ->description('Official government-mandated registration numbers.')
+                        ->description('Optional — can also be completed later.')
                         ->icon(Heroicon::Identification)
                         ->collapsible()
                         ->schema([
                             TextInput::make('sss')
                                 ->label('SSS #')
-                                ->placeholder('e.g., 00-0000000-0')
+                                ->placeholder('00-0000000-0')
                                 ->maxLength(20),
 
                             TextInput::make('philhealth')
                                 ->label('PhilHealth ID #')
-                                ->placeholder('e.g., 00-000000000-0')
+                                ->placeholder('00-000000000-0')
                                 ->maxLength(20),
 
                             TextInput::make('pagibig')
                                 ->label('Pag-IBIG MID #')
-                                ->placeholder('e.g., 0000-0000-0000')
+                                ->placeholder('0000-0000-0000')
                                 ->maxLength(20),
 
                             TextInput::make('tin')
                                 ->label('TIN #')
-                                ->placeholder('e.g., 000-000-000-000')
+                                ->placeholder('000-000-000-000')
                                 ->maxLength(20),
 
                             TextInput::make('gsis')
                                 ->label('GSIS BP #')
-                                ->placeholder('e.g., 0000000000')
+                                ->placeholder('0000000000')
                                 ->maxLength(20),
 
                             TextInput::make('bank_id_no')
-                                ->label('Payroll Bank Account / ID #')
-                                ->placeholder('e.g., 1234-5678-90')
+                                ->label('Payroll Bank Account #')
+                                ->placeholder('1234-5678-90')
                                 ->maxLength(191),
                         ])
                         ->columns([
                             'default' => 1,
-                            'md' => 2,
+                            'sm' => 2,
                             'lg' => 3,
-                        ]),
+                        ])
+                        ->columnSpanFull(),
                 ])
-                ->relationship('employee'),
+                    ->relationship('employee')
+                    ->columns([
+                        'default' => 1,
+                        'lg' => 12,
+                    ])
+                    ->columnSpanFull(),
 
-                // 5. Account Access & Credentials
+                // Row 4 (Full Width 12/12): Account Credentials
                 Section::make('Account Credentials')
-                    ->description('Unified self-service portal access for the employee.')
                     ->icon(Heroicon::Key)
                     ->schema([
                         TextInput::make('username')
                             ->label('Portal Username')
-                            ->placeholder(fn (Get $get): string => User::companyUsernameFromUid($get('employee.uid')) ?? 'e.g., PF0001')
-                            ->helperText('Automatically created from the Employee ID (e.g. PF0001).')
+                            ->placeholder(fn (Get $get): string => User::companyUsernameFromUid($get('employee.uid')) ?? 'PF0001')
+                            ->helperText('Auto-generated from Employee ID.')
                             ->readOnly()
                             ->dehydrated(false)
                             ->prefixIcon(Heroicon::UserCircle),
@@ -299,13 +310,14 @@ class UserForm
                             ->dehydrateStateUsing(fn ($state) => Hash::make($state))
                             ->dehydrated(fn ($state) => filled($state))
                             ->required(fn (string $context): bool => $context === 'create')
-                            ->helperText('Default initial password is PASSWORD1.')
+                            ->helperText('Default initial password: PASSWORD1.')
                             ->prefixIcon(Heroicon::LockClosed),
                     ])
                     ->columns([
                         'default' => 1,
                         'md' => 2,
-                    ]),
+                    ])
+                    ->columnSpanFull(),
             ]);
     }
 }

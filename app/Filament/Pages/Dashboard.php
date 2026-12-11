@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\Leaves\LeaveResource;
 use App\Filament\Widgets\AgeGroupSummary;
 use App\Filament\Widgets\BirthdayGreetingCard;
 use App\Filament\Widgets\DashboardCard;
@@ -155,7 +156,10 @@ class Dashboard extends Page
                                 ->viewData([
                                     'eyebrow' => 'Workforce Overview',
                                     'title' => 'Dashboard: Employee Snapshot',
-                                    'description' => 'Workforce status, pending tickets, and monthly movement.',
+                                    'description' => null,
+                                    'secondaryActionUrl' => class_exists(EmployeeDetails::class) ? EmployeeDetails::getUrl() : null,
+                                    'secondaryActionLabel' => 'Employees',
+                                    'secondaryActionIcon' => 'heroicon-m-users',
                                     'dashboardActionUrl' => static::getUrl(['view' => 'analytics']),
                                 ]),
                             Grid::make(1)
@@ -164,14 +168,23 @@ class Dashboard extends Page
                             Grid::make(1)
                                 ->schema(fn (): array => $this->getWidgetsSchemaComponents([BirthdayGreetingCard::class]))
                                 ->extraAttributes(['class' => 'ppc-dashboard-birthday-highlights-grid']),
-                            Grid::make(1)
+                            Grid::make([
+                                'default' => 1,
+                                'md' => 2,
+                            ])
                                 ->schema(fn (): array => $this->getWidgetsSchemaComponents($this->getEmployeeSnapshotChartWidgets()))
                                 ->extraAttributes(['class' => 'ppc-dashboard-employment-charts']),
                             View::make('filament.pages.partials.employee-snapshot-header')
                                 ->viewData([
                                     'eyebrow' => 'Attendance Overview',
                                     'title' => 'Attendance & Leave Overview',
-                                    'description' => 'Daily attendance, overtime activity, and leave request status.',
+                                    'description' => null,
+                                    'secondaryActionUrl' => class_exists(DtrManage::class) ? DtrManage::getUrl() : null,
+                                    'secondaryActionLabel' => 'D.T.R',
+                                    'secondaryActionIcon' => 'heroicon-m-clock',
+                                    'dashboardActionUrl' => class_exists(LeaveResource::class) ? LeaveResource::getUrl() : null,
+                                    'dashboardActionLabel' => 'Leaves',
+                                    'dashboardActionIcon' => 'heroicon-m-calendar-days',
                                 ]),
                             Grid::make(1)
                                 ->schema(fn (): array => $this->getWidgetsSchemaComponents([LeaveRequestStatusSummary::class]))

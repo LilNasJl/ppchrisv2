@@ -4,13 +4,17 @@ namespace App\Filament\Pages;
 
 use App\Filament\Resources\Users\UserResource;
 use App\Models\Branch as BranchModel;
+use App\Models\Employee;
 use BackedEnum;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Override;
 use UnitEnum;
@@ -57,6 +61,12 @@ class EmployeeDetails extends Page
         $this->viewMode = 'branches';
     }
 
+    #[Override]
+    public function getMaxContentWidth(): Width|string|null
+    {
+        return Width::Full;
+    }
+
     public function getTitle(): string
     {
         return $this->branch
@@ -73,6 +83,27 @@ class EmployeeDetails extends Page
         ]);
     }
 
+    /**
+     * @return array{active: int, regular: int, probationary: int, inactive: int, inactive_url: string}
+     */
+    public function getSummaryMetrics(): array
+    {
+        $baseQuery = Employee::query()
+            ->whereHas('user', fn (Builder $query): Builder => $query->where('role', 'employee'))
+            ->when(filled($this->branchId), fn (Builder $query): Builder => $query->where('branch_id', $this->branchId));
+
+        $activeQuery = (clone $baseQuery)->activeEmployment();
+        $employmentType = DB::raw('UPPER(TRIM(COALESCE(employment_type, "")))');
+
+        return [
+            'active' => (clone $activeQuery)->count(),
+            'regular' => (clone $activeQuery)->whereIn($employmentType, ['REGULAR', 'PERMANENT'])->count(),
+            'probationary' => (clone $activeQuery)->where($employmentType, 'PROBATIONARY')->count(),
+            'inactive' => (clone $baseQuery)->inactiveEmployment()->count(),
+            'inactive_url' => InactiveEmployeeDetails::getUrl(),
+        ];
+    }
+
     #[Override]
     protected function getHeaderActions(): array
     {
@@ -80,20 +111,29 @@ class EmployeeDetails extends Page
 
         if ($this->branch) {
             $actions[] = Action::make('returnToBranches')
-                ->label('Return')
+                ->label('Branches')
                 ->icon(Heroicon::ArrowLeft)
+                ->color('gray')
                 ->url(static::getUrl(['view' => 'branches']));
         }
+
+        $actions[] = Action::make('quickNewEmployee')
+            ->label('New Account')
+            ->icon(Heroicon::Plus)
+            ->color('primary')
+            ->url(UserResource::getUrl('create', [
+                'returnUrl' => $this->recordsReturnUrl(),
+            ]));
 
         $actions[] =
             ActionGroup::make([
                 Action::make('inactiveEmployees')
-                    ->label('Inactive Employee')
+                    ->label('Inactive Employees')
                     ->icon(Heroicon::UserMinus)
                     ->url(InactiveEmployeeDetails::getUrl()),
 
                 Action::make('importEmployee')
-                    ->label('Import Employee')
+                    ->label('Import Employees')
                     ->icon(Heroicon::ArrowDownTray)
                     ->url(EmployeeImport::getUrl([
                         'returnUrl' => $this->recordsReturnUrl(),
@@ -113,10 +153,11 @@ class EmployeeDetails extends Page
                         'returnUrl' => $this->recordsReturnUrl(),
                     ])),
             ])
-                ->label('Manage Records')
-                ->icon(Heroicon::Cog6Tooth)
+                ->label('More')
+                ->icon(Heroicon::EllipsisHorizontal)
+                ->color('gray')
                 ->button()
-                ->tooltip('Manage Records');
+                ->tooltip('More Record Actions');
 
         return $actions;
     }

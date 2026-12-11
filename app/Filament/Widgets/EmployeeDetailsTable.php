@@ -629,13 +629,23 @@ class EmployeeDetailsTable extends TableWidget
                     ->wrap(),
 
                 TextColumn::make('employee.employment_type')
-                    ->label('Employment Status')
+                    ->label('Status')
                     ->badge()
                     ->formatStateUsing(fn (?string $state, User $record): string => $record->employee?->hasEndedEmployment()
-                            ? "Employment End: {$state}"
+                            ? "Ended: {$state}"
                             : ($state ?: 'N/A')
                     )
-                    ->color(fn (User $record): string => $record->employee?->hasEndedEmployment() ? 'danger' : 'success'),
+                    ->color(function (?string $state, User $record): string {
+                        if ($record->employee?->hasEndedEmployment()) {
+                            return 'danger';
+                        }
+
+                        return match (strtoupper(trim((string) $state))) {
+                            'REGULAR', 'PERMANENT' => 'success',
+                            'PROBATIONARY' => 'warning',
+                            default => 'info',
+                        };
+                    }),
             ])
             ->filters([
                 TrashedFilter::make(),

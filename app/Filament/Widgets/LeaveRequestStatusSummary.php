@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Resources\Leaves\LeaveResource;
 use App\Models\Leave;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
@@ -29,19 +30,29 @@ class LeaveRequestStatusSummary extends StatsOverviewWidget
             ->groupBy('status')
             ->pluck('aggregate', 'status');
 
+        $leaveUrl = class_exists(LeaveResource::class) ? LeaveResource::getUrl() : null;
+
         return [
             Stat::make('Pending', number_format((int) ($counts['Pending'] ?? 0)))
                 ->icon(Heroicon::Clock)
-                ->color('warning'),
+                ->color('warning')
+                ->url($leaveUrl)
+                ->extraAttributes(['class' => 'ppc-stat-card ppc-stat-amber']),
             Stat::make('Approved', number_format((int) ($counts['Approved'] ?? 0)))
                 ->icon(Heroicon::CheckCircle)
-                ->color('success'),
+                ->color('success')
+                ->url($leaveUrl)
+                ->extraAttributes(['class' => 'ppc-stat-card ppc-stat-emerald']),
             Stat::make('Rejected', number_format((int) ($counts['Rejected'] ?? 0)))
                 ->icon(Heroicon::XCircle)
-                ->color('danger'),
+                ->color('danger')
+                ->url($leaveUrl)
+                ->extraAttributes(['class' => 'ppc-stat-card ppc-stat-rose']),
             Stat::make('Cancelled', number_format((int) ($counts['Cancelled'] ?? 0)))
                 ->icon(Heroicon::NoSymbol)
-                ->color('gray'),
+                ->color('gray')
+                ->url($leaveUrl)
+                ->extraAttributes(['class' => 'ppc-stat-card ppc-stat-slate']),
         ];
     }
 }

@@ -7,7 +7,9 @@ use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Override;
 
 class CreateUser extends CreateRecord
 {
@@ -26,6 +28,12 @@ class CreateUser extends CreateRecord
         $this->returnUrl = $this->normalizeReturnUrl(request()->query('returnUrl'));
     }
 
+    #[Override]
+    public function getMaxContentWidth(): Width|string|null
+    {
+        return Width::Full;
+    }
+
     public function getTitle(): string
     {
         return 'New Employee Account';
@@ -33,7 +41,7 @@ class CreateUser extends CreateRecord
 
     public function getSubheading(): string
     {
-        return 'Register personal profile, work assignment, payroll setup, and system login credentials.';
+        return 'Set up employee profile, branch assignment, compensation, and portal login.';
     }
 
     public function getBreadcrumbs(): array

@@ -33,7 +33,7 @@ class BirthdayGreetingCard extends Widget
 
                 $first = trim((string) ($employee->first_name ?: $employee->firstname));
                 $last = trim((string) ($employee->last_name ?: $employee->lastname));
-                $initials = strtoupper(substr($first, 0, 1) . substr($last, 0, 1));
+                $initials = strtoupper(substr($first, 0, 1).substr($last, 0, 1));
 
                 return [
                     'id' => $employee->id,
@@ -107,18 +107,22 @@ class BirthdayGreetingCard extends Widget
 
                 return $bdayDate->timestamp;
             })
-            ->take(4)
+            ->take(3)
             ->map(function (Employee $employee) use ($today): array {
                 $bdayDate = Carbon::parse($employee->birthdate)->setYear($today->year)->startOfDay();
                 if ($bdayDate->isBefore($today->copy()->startOfDay())) {
                     $bdayDate->addYear();
                 }
                 $diff = (int) round($today->copy()->startOfDay()->diffInDays($bdayDate, false));
+                $first = trim((string) ($employee->first_name ?: $employee->firstname));
+                $last = trim((string) ($employee->last_name ?: $employee->lastname));
+                $shortName = trim($first.' '.$last) ?: $employee->full_name;
 
                 return [
-                    'name' => $employee->full_name,
+                    'name' => $shortName,
+                    'full_name' => $employee->full_name,
                     'date' => $bdayDate->format('M d'),
-                    'relative' => $diff === 1 ? 'Tomorrow' : "In {$diff} days",
+                    'relative' => $diff === 1 ? 'Tomorrow' : "in {$diff}d",
                     'designation' => $employee->designation?->title,
                     'branch' => $employee->branch?->branch_name,
                 ];

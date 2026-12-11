@@ -91,6 +91,26 @@ class EmployeeDetailsDeletionTest extends TestCase
         $response->assertSee('WORKFORCE RECORDS');
     }
 
+    public function test_employee_profile_view_and_edit_pages_render_with_enhanced_shell(): void
+    {
+        [, $employee] = $this->employeeAccount();
+        Filament::setCurrentPanel(Filament::getPanel('hr'));
+        $admin = User::query()->where('username', 'masteradmin')->firstOrFail();
+
+        $viewResponse = $this->actingAs($admin)->get('/hr/employee-details/view?employeeId='.$employee->publicKey());
+        $viewResponse->assertSuccessful();
+        $viewResponse->assertSee('employee-record-header');
+        $viewResponse->assertSee('employee-profile-kpi-grid');
+        $viewResponse->assertSee('employee-details-page-shell');
+        $viewResponse->assertSee($employee->full_name);
+
+        $editResponse = $this->actingAs($admin)->get('/hr/employee-details/edit?employeeId='.$employee->publicKey());
+        $editResponse->assertSuccessful();
+        $editResponse->assertSee('employee-record-header');
+        $editResponse->assertSee('employee-details-page-shell');
+        $editResponse->assertSee('Save Changes');
+    }
+
     /** @return array{User, Employee} */
     private function employeeAccount(): array
     {
