@@ -75,8 +75,9 @@ class StationDtrManageTable extends DtrManageTable
 
         return $this->getScopedDtrQuery()
             ->with(['payrollPeriod', 'holiday'])
-            ->latest('date_in')
-            ->latest('time_in');
+            ->orderByDesc('date_in')
+            ->orderByRaw('COALESCE(time_in, schedule_start) ASC')
+            ->orderBy('id');
     }
 
     protected function getScopedDtrQuery(): Builder

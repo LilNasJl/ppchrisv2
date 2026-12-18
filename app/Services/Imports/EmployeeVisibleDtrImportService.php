@@ -197,6 +197,11 @@ class EmployeeVisibleDtrImportService extends DtrImportService
                         app(DtrSynchronizationService::class)->syncVisibleBatchToOfficial($visibleRecords);
                     }
 
+                    $firstPeriodId = $validatedRows[0]['data']['payroll_period_id'] ?? null;
+                    if (! empty($firstPeriodId)) {
+                        app(AutomaticAbsenceService::class)->reconcileCounterpartHalfDayAbsences((int) $firstPeriodId);
+                    }
+
                     $result['wfh_created'] = app(SaturdayWfhDtrService::class)->materializeForValidatedRows($validatedRows);
                 });
 
@@ -238,6 +243,10 @@ class EmployeeVisibleDtrImportService extends DtrImportService
                 }
             }
 
+            app(AutomaticAbsenceService::class)->reconcileCounterpartHalfDayAbsences(
+                (int) $data['payroll_period_id'],
+                isset($data['branch_id']) ? (int) $data['branch_id'] : null,
+            );
             app(SaturdayWfhDtrService::class)->materializeScope((int) $data['payroll_period_id'], (int) $data['branch_id']);
 
             return $result;

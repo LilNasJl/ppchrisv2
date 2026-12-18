@@ -80,7 +80,7 @@ class AutomaticAbsenceImportTest extends TestCase
     }
 
     #[DataProvider('services')]
-    public function test_half_day_attendance_stays_one_row_and_legacy_candidates_are_skipped(string $service): void
+    public function test_half_day_attendance_materializes_counterpart_half_day_absence_and_skips_legacy_candidates(string $service): void
     {
         foreach (['morning', 'afternoon'] as $part) {
             $date = $part === 'morning' ? '2026-10-12' : '2026-10-13';
@@ -88,21 +88,24 @@ class AutomaticAbsenceImportTest extends TestCase
             $result = app($service)->importRows([$this->absence($part, $date), $actual], 'Half absence');
             $this->assertSame(1, $result['successful'], json_encode($result));
             $this->assertSame(1, $result['skipped']);
-            $this->assertSame(0, Dtr::query()->whereDate('date_in', $date)->where('is_absent', true)->count());
-            $this->assertSame(1, EmployeeVisibleDtr::query()->whereDate('date_in', $date)->count());
+            $absentRow = Dtr::query()->whereDate('date_in', $date)->where('is_absent', true)->sole();
+            $this->assertSame($part, $absentRow->day_part);
+            $this->assertSame(240, (int) $absentRow->absence_minutes);
+            $this->assertSame(2, EmployeeVisibleDtr::query()->whereDate('date_in', $date)->count());
             $this->assertSame(1, Dtr::query()->whereDate('date_in', $date)->where('is_absent', false)->count());
         }
     }
 
     #[DataProvider('services')]
-    public function test_existing_absence_is_superseded_by_later_real_attendance_without_deleting_history(string $service): void
+    public function test_existing_absence_is_narrowed_then_superseded_by_later_real_attendance_without_deleting_history(string $service): void
     {
         app($service)->importRows([$this->absence('whole_day')], 'Absent');
         $result = app($service)->importRows([$this->punch('08:00:00', '12:30:00')], 'Correct morning');
         $this->assertSame(1, $result['successful'], json_encode($result));
-        $absent = Dtr::query()->where('is_absent', true)->first();
-        $this->assertNull($absent);
-        $this->assertSame(1, Dtr::query()->count());
+        $absent = Dtr::query()->where('is_absent', true)->sole();
+        $this->assertSame('afternoon', $absent->day_part);
+        $this->assertSame(240, (int) $absent->absence_minutes);
+        $this->assertSame(2, Dtr::query()->count());
         $result = app($service)->importRows([$this->punch('13:00:00', '18:00:00')], 'Correct afternoon');
         $this->assertSame(1, $result['successful'], json_encode($result));
         $this->assertSame(0, Dtr::query()->where('is_absent', true)->count());
@@ -200,7 +203,8 @@ class AutomaticAbsenceImportTest extends TestCase
         $before = app(PayrollCalculator::class)->row($this->employee, $this->period);
         $result = app($service)->importRows([$this->absence('afternoon')], 'Obsolete afternoon absence');
         $this->assertSame(1, $result['skipped'], json_encode($result));
-        $this->assertSame(1, Dtr::query()->count());
+        $this->assertSame(2, Dtr::query()->count());
+        $this->assertSame('afternoon', Dtr::query()->where('is_absent', true)->sole()->day_part);
         $after = app(PayrollCalculator::class)->row($this->employee, $this->period);
         foreach (['halfday', 'absent', 'days_worked', 'late', 'undertime_minutes', 'overtime_minutes', 'gross_pay', 'net_pay'] as $key) {
             $this->assertEquals($before[$key], $after[$key], $key);
@@ -323,20 +327,21 @@ class AutomaticAbsenceImportTest extends TestCase
     }
 
     #[DataProvider('services')]
-    public function test_half_day_only_needs_one_actual_record_for_payroll(string $service): void
+    public function test_half_day_creates_counterpart_absent_record_and_reconciles_payroll(string $service): void
     {
         $this->employee->update(['monthly_rate' => 20800]);
         $actual = $this->punch('12:31:00', '18:00:00');
         $result = app($service)->importRows([$actual], 'Afternoon only');
         $this->assertSame(1, $result['successful'], json_encode($result));
-        $this->assertSame('afternoon', Dtr::query()->sole()->day_part);
+        $this->assertSame('afternoon', Dtr::query()->where('is_absent', false)->sole()->day_part);
+        $this->assertSame('morning', Dtr::query()->where('is_absent', true)->sole()->day_part);
         $pay = app(PayrollCalculator::class)->row($this->employee->fresh(), $this->period);
         $this->assertEquals(400, $pay['halfday']);
         $this->assertEquals(0, $pay['absent']);
         $this->assertEquals(0, $pay['late']);
         $this->assertEquals(0, $pay['undertime_minutes']);
-        $this->assertSame(1, Dtr::count());
-        $this->assertSame(1, EmployeeVisibleDtr::count());
+        $this->assertSame(2, Dtr::count());
+        $this->assertSame(2, EmployeeVisibleDtr::count());
         $this->assertSame(1, app($service)->importRows([$actual], 'Duplicate duty')['skipped']);
         $this->assertSame(1, app($service)->importRows([$this->absence('whole_day')], 'Stale whole absence')['skipped']);
     }

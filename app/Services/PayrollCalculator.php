@@ -425,8 +425,8 @@ class PayrollCalculator
             : max(0, $halfMonthDays - $absenceDayValue));
 
         $deductibleDtrs = $this->deductibleDtrs($dtrs, $employee, $isDaily);
-        $lateMinutes = $this->sumLateMinutes($deductibleDtrs, $isDaily);
-        $undertimeMinutes = $this->sumUndertimeMinutes($deductibleDtrs, $isDaily);
+        $lateMinutes = $this->sumLateMinutes($deductibleDtrs, $isDaily, $dtrs);
+        $undertimeMinutes = $this->sumUndertimeMinutes($deductibleDtrs, $isDaily, $dtrs);
         $overtimeMinutes = $this->sumMinutes($dtrs, 'credited_overtime');
         $overtimeHours = $this->hours($overtimeMinutes);
         $rawOvertimeAmount = $this->minutePay($overtimeMinutes, $ratePerHour, $overtimeMultiplier);
@@ -867,7 +867,7 @@ class PayrollCalculator
                     ->whereIn('fingerprint_id', $variants)))
             ->get()
             ->unique(fn (Dtr $dtr): string => implode('|', [
-                $dtr->date_in, $dtr->time_in, $dtr->date_out, $dtr->time_out, $dtr->schedule_type,
+                $dtr->date_in, $dtr->time_in, $dtr->date_out, $dtr->time_out, $dtr->schedule_type, $dtr->day_part,
             ]));
     }
 
@@ -1109,18 +1109,20 @@ class PayrollCalculator
             });
     }
 
-    protected function sumLateMinutes(Collection $dtrs, bool $isDaily = false): float
+    protected function sumLateMinutes(Collection $dtrs, bool $isDaily = false, ?Collection $contextDtrs = null): float
     {
         $dayPartService = app(DtrDayPartService::class);
+        $allRecords = $contextDtrs ?? $dtrs;
 
-        return $this->number($dtrs->sum(fn (Dtr $dtr): float => (float) $dayPartService->effectiveLate($dtr, $dtrs, $isDaily)));
+        return $this->number($dtrs->sum(fn (Dtr $dtr): float => (float) $dayPartService->effectiveLate($dtr, $allRecords, $isDaily)));
     }
 
-    protected function sumUndertimeMinutes(Collection $dtrs, bool $isDaily = false): float
+    protected function sumUndertimeMinutes(Collection $dtrs, bool $isDaily = false, ?Collection $contextDtrs = null): float
     {
         $dayPartService = app(DtrDayPartService::class);
+        $allRecords = $contextDtrs ?? $dtrs;
 
-        return $this->number($dtrs->sum(fn (Dtr $dtr): float => (float) $dayPartService->effectiveUndertime($dtr, $dtrs, $isDaily)));
+        return $this->number($dtrs->sum(fn (Dtr $dtr): float => (float) $dayPartService->effectiveUndertime($dtr, $allRecords, $isDaily)));
     }
 
     protected function absenceMinutesFor(Collection $dtrs, float $workHoursPerDay, string $dayPart, ?Employee $employee = null): float

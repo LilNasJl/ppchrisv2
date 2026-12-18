@@ -17,6 +17,7 @@ use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Collection;
 use Override;
 
 class DtrManage extends Page
@@ -41,7 +42,9 @@ class DtrManage extends Page
     {
         $this->employeeId = Employee::resolvePublicId(request()->query('employeeId'));
         $this->branchId = Branch::resolvePublicId(request()->query('branchId'));
-        $this->periodId = PayrollPeriod::resolvePublicId(request()->query('periodId'));
+        $requestedPeriodId = PayrollPeriod::resolvePublicId(request()->query('periodId'));
+        $defaultPeriodId = PayrollPeriod::query()->newestFirst()->value('id');
+        $this->periodId = $requestedPeriodId ?: ($defaultPeriodId ? (int) $defaultPeriodId : null);
         $this->search = request()->query('search');
 
         if ($this->periodId) {
@@ -106,6 +109,42 @@ class DtrManage extends Page
         return filled($this->periodId)
             ? PayrollPeriod::query()->find((int) $this->periodId)
             : null;
+    }
+
+    /**
+     * @return Collection<int, PayrollPeriod>
+     */
+    public function getPayrollPeriods(): Collection
+    {
+        return PayrollPeriod::query()
+            ->newestFirst()
+            ->get();
+    }
+
+    public function getPeriodSwitchUrl(PayrollPeriod $targetPeriod): string
+    {
+        return static::getUrl(array_filter([
+            'periodId' => $targetPeriod->publicKey(),
+            'branchId' => Branch::query()->find($this->branchId)?->publicKey() ?? $this->branchId,
+            'employeeId' => Employee::query()->find($this->employeeId)?->publicKey() ?? $this->employeeId,
+            'search' => filled($this->search) ? $this->search : null,
+        ], fn ($val) => filled($val)));
+    }
+
+    public function changePayrollPeriod(mixed $selectedPeriodId): void
+    {
+        $resolvedId = PayrollPeriod::resolvePublicId($selectedPeriodId);
+        if (! $resolvedId) {
+            return;
+        }
+
+        $targetPeriod = PayrollPeriod::query()->find((int) $resolvedId);
+        if (! $targetPeriod) {
+            return;
+        }
+
+        $this->periodId = (int) $targetPeriod->id;
+        $this->redirect($this->getPeriodSwitchUrl($targetPeriod));
     }
 
     public function getReturnUrl(): string

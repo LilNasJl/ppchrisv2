@@ -54,17 +54,77 @@ class DtrManageTable extends BaseWidget
 
     public ?int $periodId = null;
 
+    protected ?\Illuminate\Support\Collection $cachedContextRecords = null;
+
+    protected function getContextRecords(): \Illuminate\Support\Collection
+    {
+        return $this->cachedContextRecords ??= $this->getDtrQuery()->get();
+    }
+
+    protected function formatCompactTime(?string $time): ?string
+    {
+        if (blank($time)) {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($time)->format('h:i A');
+        } catch (\Throwable) {
+            return (string) $time;
+        }
+    }
+
     public function table(Table $table): Table
     {
         return $table
             ->heading('Daily Time Record Entries')
             ->query(fn (): Builder => $this->getDtrQuery())
-            ->recordClasses('text-xs')
+            ->recordClasses(function (ModelsDtr $record): string {
+                if ((bool) $record->is_absent || strcasecmp((string) $record->schedule_type, 'Absent') === 0) {
+                    return 'text-xs dtr-row-absent';
+                }
+                if ($record->requiresAttendanceApproval() || str_contains(strtolower((string) $record->schedule_type), 'forgot')) {
+                    return 'text-xs dtr-row-attention';
+                }
+                if ($record->entry_source === SaturdayWfhDtrService::SOURCE || strcasecmp((string) $record->schedule_type, 'Holiday') === 0) {
+                    return 'text-xs dtr-row-special';
+                }
+
+                return 'text-xs';
+            })
             ->columns([
                 TextColumn::make('index')
                     ->label('#')
                     ->rowIndex()
                     ->alignCenter(),
+
+                TextColumn::make('date_in')
+                    ->label('Date')
+                    ->formatStateUsing(function ($state, ModelsDtr $record): \Illuminate\Support\HtmlString {
+                        if (blank($state)) {
+                            return new \Illuminate\Support\HtmlString('-');
+                        }
+                        $date = Carbon::parse($state);
+                        $day = e($date->format('D'));
+                        $formatted = e($date->format('M d, Y'));
+                        $dayClass = $date->isWeekend() ? 'dtr-day-chip is-weekend' : 'dtr-day-chip';
+
+                        return new \Illuminate\Support\HtmlString(
+                            "<span class=\"dtr-date-wrap\"><span class=\"dtr-date-main\">{$formatted}</span><span class=\"{$dayClass}\">{$day}</span></span>"
+                        );
+                    })
+                    ->description(function (ModelsDtr $record): ?string {
+                        if (blank($record->date_in) || blank($record->date_out)) {
+                            return null;
+                        }
+                        $inDate = Carbon::parse($record->date_in)->startOfDay();
+                        $outDate = Carbon::parse($record->date_out)->startOfDay();
+
+                        return ! $inDate->isSameDay($outDate)
+                            ? '→ '.$outDate->format('M d, Y')
+                            : null;
+                    })
+                    ->sortable(),
 
                 TextColumn::make('attendance_status')
                     ->label('Status')
@@ -82,12 +142,32 @@ class DtrManageTable extends BaseWidget
                             return 'For Approval';
                         }
 
-                        if ($record->leave_id || $record->schedule_type === 'Leave') {
-                            return 'Leave';
+                        if (str_contains(strtolower((string) $record->schedule_type), 'forgot')) {
+                            return 'Forgot to Punch';
                         }
 
-                        if ($record->is_absent) {
-                            return 'Absent';
+                        if ($record->leave_id || $record->schedule_type === 'Leave') {
+                            $part = app(DtrDayPartService::class)->normalize($record->day_part);
+
+                            return match ($part) {
+                                DtrDayPartService::MORNING => 'Leave • Morning',
+                                DtrDayPartService::AFTERNOON => 'Leave • Afternoon',
+                                default => 'Leave',
+                            };
+                        }
+
+                        if ($record->is_absent || strcasecmp((string) $record->schedule_type, 'Absent') === 0) {
+                            $part = app(DtrDayPartService::class)->normalize($record->day_part);
+
+                            return match ($part) {
+                                DtrDayPartService::MORNING => 'Absent • Morning',
+                                DtrDayPartService::AFTERNOON => 'Absent • Afternoon',
+                                default => 'Absent',
+                            };
+                        }
+
+                        if (strcasecmp((string) $record->schedule_type, 'Overtime') === 0) {
+                            return 'Overtime';
                         }
 
                         return match (app(DtrAttendanceUnitService::class)->dayPartForRecord($record)) {
@@ -97,106 +177,271 @@ class DtrManageTable extends BaseWidget
                             default => 'Present',
                         };
                     })
-                    ->color(fn (string $state): string => match ($state) {
-                        'Leave', 'WFH', 'Holiday' => 'info',
-                        'Absent' => 'danger',
-                        'For Approval', 'Review Required' => 'warning',
+                    ->description(function (ModelsDtr $record): ?string {
+                        $notes = [];
+                        if ($record->leave_id || $record->schedule_type === 'Leave') {
+                            $approval = app(DtrDayPartService::class)->leaveApprovalLabel($record);
+                            if ($approval !== '-') {
+                                $notes[] = $approval;
+                            }
+                        }
+                        if ((bool) $record->is_holiday && ! (bool) $record->holiday_excluded && filled($record->holiday_type)) {
+                            $notes[] = $record->holiday_type;
+                        }
+
+                        return $notes !== [] ? implode(' • ', $notes) : null;
+                    })
+                    ->color(fn (string $state): string => match (true) {
+                        str_starts_with($state, 'Absent'), $state === 'Forgot to Punch' => 'danger',
+                        str_starts_with($state, 'Leave'), in_array($state, ['WFH', 'Holiday', 'Morning', 'Afternoon'], true) => 'info',
+                        in_array($state, ['For Approval', 'Review Required', 'Overtime'], true) => 'warning',
                         default => 'success',
                     }),
 
-                TextColumn::make('date_in')
-                    ->label('Date In')
-                    ->date('M d, Y (D)')
-                    ->sortable(),
+                TextColumn::make('punch_window')
+                    ->label('Time In / Out')
+                    ->getStateUsing(function (ModelsDtr $record): \Illuminate\Support\HtmlString {
+                        $in = $this->formatCompactTime($record->time_in);
+                        $out = $this->formatCompactTime($record->time_out);
 
-                TextColumn::make('time_in')
-                    ->label('IN')
-                    ->placeholder('-')
-                    ->formatStateUsing(function (?string $state): string {
-                        if (blank($state)) {
-                            return '-';
+                        if ($in && $out) {
+                            return new \Illuminate\Support\HtmlString(
+                                '<span class="dtr-time-main">'.e($in).' – '.e($out).'</span>'
+                            );
                         }
-                        try {
-                            return Carbon::parse($state)->format('h:i A');
-                        } catch (\Throwable) {
-                            return (string) $state;
+                        if ($in && ! $out) {
+                            return new \Illuminate\Support\HtmlString(
+                                '<span class="dtr-time-main">'.e($in).'</span> <span class="dtr-time-sep">–</span> <span class="dtr-time-missing">Missing</span>'
+                            );
                         }
+                        if (! $in && $out) {
+                            return new \Illuminate\Support\HtmlString(
+                                '<span class="dtr-time-missing">Missing</span> <span class="dtr-time-sep">–</span> <span class="dtr-time-main">'.e($out).'</span>'
+                            );
+                        }
+
+                        return new \Illuminate\Support\HtmlString('<span class="dtr-muted-dash">—</span>');
                     })
                     ->alignCenter()
-                    ->extraAttributes(['class' => 'font-mono tabular-nums']),
+                    ->extraAttributes(['class' => 'font-mono tabular-nums whitespace-nowrap']),
 
-                TextColumn::make('date_out')
-                    ->label('Date Out')
-                    ->date('M d, Y')
-                    ->placeholder('-'),
+                TextColumn::make('schedule_window')
+                    ->label('Schedule')
+                    ->getStateUsing(function (ModelsDtr $record): string {
+                        $startRaw = trim((string) ($record->schedule_start ?? ''));
+                        $endRaw = trim((string) ($record->schedule_end ?? ''));
+                        if ($startRaw === '' || $endRaw === '' || ($startRaw === '00:00:00' && $endRaw === '00:00:00')) {
+                            if (str_contains(strtolower((string) $record->schedule_type), 'forgot')) {
+                                return 'No Timeout';
+                            }
 
-                TextColumn::make('time_out')
-                    ->label('OUT')
-                    ->placeholder('-')
-                    ->formatStateUsing(function (?string $state): string {
-                        if (blank($state)) {
-                            return '-';
+                            return 'Open Schedule';
                         }
-                        try {
-                            return Carbon::parse($state)->format('h:i A');
-                        } catch (\Throwable) {
-                            return (string) $state;
+
+                        $start = $this->formatCompactTime($startRaw);
+                        $end = $this->formatCompactTime($endRaw);
+
+                        return ($start && $end) ? "{$start} – {$end}" : ($record->schedule_type ?: '—');
+                    })
+                    ->description(function (ModelsDtr $record): ?string {
+                        $tags = [];
+                        if (filled($record->schedule_type)) {
+                            $tags[] = $record->schedule_type;
                         }
+                        if (app(Shift3PremiumService::class)->qualifies($record)) {
+                            $tags[] = '+10% ND';
+                        }
+
+                        return $tags !== [] ? implode(' • ', $tags) : null;
                     })
                     ->alignCenter()
-                    ->extraAttributes(['class' => 'font-mono tabular-nums']),
+                    ->extraAttributes(['class' => 'dtr-sched-cell font-mono tabular-nums whitespace-nowrap']),
 
-                TextColumn::make('schedule_start')
-                    ->label('SCHED. START')
-                    ->placeholder('-')
-                    ->formatStateUsing(function (?string $state): string {
-                        if (blank($state)) {
-                            return '-';
-                        }
-                        try {
-                            return Carbon::parse($state)->format('h:i A');
-                        } catch (\Throwable) {
-                            return (string) $state;
-                        }
+                TextColumn::make('days_or_absence')
+                    ->label('Days / Absent')
+                    ->badge(function (ModelsDtr $record): bool {
+                        return app(DtrAttendanceUnitService::class)->recordAbsenceMinutes($record) > 0;
                     })
-                    ->alignCenter(),
+                    ->getStateUsing(function (ModelsDtr $record): string {
+                        $unitService = app(DtrAttendanceUnitService::class);
+                        $absMin = $unitService->recordAbsenceMinutes($record);
+                        if ($absMin > 0) {
+                            if (filled($record->date_in) && Carbon::parse($record->date_in)->isSaturday()) {
+                                return number_format($absMin / 60, 1).'h Absent';
+                            }
 
-                TextColumn::make('schedule_end')
-                    ->label('SCHED. END')
-                    ->placeholder('-')
-                    ->formatStateUsing(function (?string $state): string {
-                        if (blank($state)) {
-                            return '-';
+                            return number_format($absMin / 480, 1).' d Absent';
                         }
-                        try {
-                            return Carbon::parse($state)->format('h:i A');
-                        } catch (\Throwable) {
-                            return (string) $state;
+
+                        if ($unitService->isMergedContinuationSegment($record, $this->getContextRecords())) {
+                            return 'Merged';
                         }
+
+                        $units = $unitService->recordAttendanceUnits($record);
+
+                        return $units > 0 ? number_format($units, 1).' d' : '—';
                     })
-                    ->alignCenter(),
+                    ->description(function (ModelsDtr $record): ?string {
+                        $unitService = app(DtrAttendanceUnitService::class);
+                        $absMin = $unitService->recordAbsenceMinutes($record);
+                        if ($absMin > 0 && (! filled($record->date_in) || ! Carbon::parse($record->date_in)->isSaturday())) {
+                            return number_format($absMin / 60, 1).' hrs';
+                        }
 
-                TextColumn::make('schedule_type')
-                    ->label('SCHED. TYPE')
-                    ->badge()
-                    ->placeholder('-')
-                    ->color(fn (?string $state): string => match ($state) {
-                        'Saturday', 'Regular Saturday', 'WFH', 'Holiday' => 'info',
-                        'Leave' => 'purple',
-                        'Overtime' => 'warning',
-                        'Forgot to Punch', 'Absent' => 'danger',
+                        if ($unitService->isMergedContinuationSegment($record, $this->getContextRecords())) {
+                            $span = $unitService->rawPunchSpanMinutes($record);
+
+                            return $span > 0 ? number_format($span / 60, 1).'h segment' : null;
+                        }
+
+                        return null;
+                    })
+                    ->color(fn (string $state): string => match (true) {
+                        str_contains($state, 'Absent') => 'danger',
+                        $state === 'Merged', $state === '—' => 'gray',
+                        str_starts_with($state, '0.5') => 'info',
                         default => 'gray',
-                    }),
+                    })
+                    ->extraAttributes(function (ModelsDtr $record): array {
+                        $unitService = app(DtrAttendanceUnitService::class);
+                        if ($unitService->recordAbsenceMinutes($record) > 0) {
+                            return ['class' => 'tabular-nums'];
+                        }
+                        if ($unitService->isMergedContinuationSegment($record, $this->getContextRecords())) {
+                            return ['class' => 'dtr-day-merged tabular-nums'];
+                        }
+                        $units = $unitService->recordAttendanceUnits($record);
+                        if ($units >= 1.0) {
+                            return ['class' => 'dtr-day-full tabular-nums'];
+                        }
+                        if ($units > 0) {
+                            return ['class' => 'dtr-day-half tabular-nums'];
+                        }
 
-                TextColumn::make('shift3_premium_eligible')
-                    ->label('10%')
-                    ->getStateUsing(fn (ModelsDtr $record): string => app(Shift3PremiumService::class)->qualifies($record) ? 'Yes' : '-')
-                    ->badge(fn (string $state): bool => $state === 'Yes')
-                    ->color('success')
+                        return ['class' => 'dtr-muted-dash tabular-nums'];
+                    })
+                    ->alignCenter(),
+
+                TextColumn::make('late_undertime')
+                    ->label('Late / UT')
+                    ->badge(fn (string $state): bool => $state !== '—')
+                    ->getStateUsing(function (ModelsDtr $record): string {
+                        $service = app(DtrDayPartService::class);
+                        $isDaily = $service->isDailyRateEmployee($this->getEmployee());
+                        $late = $service->effectiveLate($record, $this->getContextRecords(), $isDaily);
+                        $ut = $service->effectiveUndertime($record, $this->getContextRecords(), $isDaily);
+
+                        $parts = [];
+                        if ($late > 0) {
+                            $parts[] = "L: {$late}m";
+                        }
+                        if ($ut > 0) {
+                            $parts[] = "UT: {$ut}m";
+                        }
+
+                        return $parts !== [] ? implode(' • ', $parts) : '—';
+                    })
+                    ->color(function (ModelsDtr $record, string $state): string {
+                        if ($state === '—') {
+                            return 'gray';
+                        }
+                        $service = app(DtrDayPartService::class);
+                        $isDaily = $service->isDailyRateEmployee($this->getEmployee());
+                        $late = $service->effectiveLate($record, $this->getContextRecords(), $isDaily);
+
+                        return $late >= 15 ? 'danger' : 'warning';
+                    })
+                    ->extraAttributes(fn (string $state): array => $state === '—' ? ['class' => 'dtr-muted-dash tabular-nums'] : ['class' => 'tabular-nums'])
+                    ->alignCenter(),
+
+                TextColumn::make('credited_work_hrs')
+                    ->label('Work Hrs')
+                    ->getStateUsing(function (ModelsDtr $record): string {
+                        $unitService = app(DtrAttendanceUnitService::class);
+                        if ($unitService->isMergedContinuationSegment($record, $this->getContextRecords())) {
+                            $span = $unitService->rawPunchSpanMinutes($record);
+
+                            return $span > 0 ? number_format($span / 60, 1).' hrs' : '—';
+                        }
+
+                        $cred = (int) ($record->credited_work_hrs ?? 0);
+                        if ($cred > 0) {
+                            return number_format($cred / 60, 1).' hrs';
+                        }
+
+                        $raw = (int) ($record->work_hrs ?? 0);
+
+                        return $raw > 0 ? number_format($raw / 60, 1).'h (Raw)' : '—';
+                    })
+                    ->description(function (ModelsDtr $record): ?string {
+                        $unitService = app(DtrAttendanceUnitService::class);
+                        if ($unitService->isMergedContinuationSegment($record, $this->getContextRecords())) {
+                            return 'Included in total';
+                        }
+
+                        $cred = (int) ($record->credited_work_hrs ?? 0);
+                        $raw = (int) ($record->work_hrs ?? 0);
+                        if ($cred > 0 && $raw > 0 && abs($raw - $cred) >= 30) {
+                            return 'Raw: '.number_format($raw / 60, 1).'h';
+                        }
+
+                        return null;
+                    })
+                    ->extraAttributes(function (ModelsDtr $record): array {
+                        $unitService = app(DtrAttendanceUnitService::class);
+                        if ($unitService->isMergedContinuationSegment($record, $this->getContextRecords())) {
+                            return ['class' => 'dtr-hrs-merged font-mono tabular-nums'];
+                        }
+                        if ((int) ($record->credited_work_hrs ?? 0) > 0) {
+                            return ['class' => 'dtr-hrs-credited font-mono tabular-nums'];
+                        }
+                        if ((int) ($record->work_hrs ?? 0) > 0) {
+                            return ['class' => 'dtr-hrs-raw font-mono tabular-nums'];
+                        }
+
+                        return ['class' => 'dtr-muted-dash font-mono tabular-nums'];
+                    })
+                    ->alignCenter(),
+
+                TextColumn::make('overtime_compact')
+                    ->label('Overtime')
+                    ->badge(fn (string $state): bool => $state !== '—')
+                    ->getStateUsing(function (ModelsDtr $record): string {
+                        $credited = (int) ($record->credited_overtime ?? 0);
+                        $earlyRaw = (int) ($record->early_clock_in ?? 0);
+                        $afterRaw = (int) ($record->overtime ?? 0);
+                        $eligibleEarly = $earlyRaw >= OvertimeApprovalService::MINIMUM_MINUTES ? $earlyRaw : 0;
+                        $eligibleAfter = $afterRaw >= OvertimeApprovalService::MINIMUM_MINUTES ? $afterRaw : 0;
+                        $eligibleTotal = $eligibleEarly + $eligibleAfter;
+                        $status = trim((string) ($record->overtime_status ?? 'n/a'));
+
+                        if ($status === 'Approved' || $credited > 0) {
+                            $mins = $credited > 0 ? $credited : $eligibleTotal;
+
+                            return '+'.number_format($mins / 60, 1).'h • Approved';
+                        }
+
+                        if ($status === 'Rejected' && $eligibleTotal > 0) {
+                            return number_format($eligibleTotal / 60, 1).'h • Rejected';
+                        }
+
+                        if ($eligibleTotal > 0) {
+                            return '+'.number_format($eligibleTotal / 60, 1).'h • Pending';
+                        }
+
+                        return '—';
+                    })
+                    ->color(fn (string $state): string => match (true) {
+                        str_contains($state, 'Approved') => 'success',
+                        str_contains($state, 'Pending') => 'warning',
+                        str_contains($state, 'Rejected') => 'danger',
+                        default => 'gray',
+                    })
+                    ->extraAttributes(fn (string $state): array => $state === '—' ? ['class' => 'dtr-muted-dash tabular-nums'] : ['class' => 'tabular-nums'])
                     ->alignCenter(),
 
                 TextColumn::make('day_part')
-                    ->label('DAY PART')
+                    ->label('Day Part')
                     ->badge()
                     ->getStateUsing(fn (ModelsDtr $record): string => app(DtrAttendanceUnitService::class)->dayPartForRecord($record))
                     ->formatStateUsing(fn (?string $state): string => app(DtrDayPartService::class)->label($state))
@@ -205,128 +450,60 @@ class DtrManageTable extends BaseWidget
                         DtrDayPartService::AFTERNOON => 'purple',
                         DtrDayPartService::UNCLASSIFIED => 'warning',
                         default => 'gray',
-                    }),
-
-                TextColumn::make('leave_approval')
-                    ->label('LEAVE APPROVAL')
-                    ->getStateUsing(fn (ModelsDtr $record): string => app(DtrDayPartService::class)->leaveApprovalLabel($record))
-                    ->badge(fn (string $state): bool => $state !== '-')
-                    ->color(fn (string $state): string => match (true) {
-                        str_starts_with($state, 'Approved') => 'success',
-                        str_starts_with($state, 'Pending') => 'warning',
-                        default => 'gray',
                     })
-                    ->alignCenter(),
+                    ->toggleable(isToggledHiddenByDefault: true),
 
-                TextColumn::make('attendance_unit')
-                    ->label('DAY COUNT')
-                    ->getStateUsing(fn (ModelsDtr $record): float => app(DtrAttendanceUnitService::class)->recordAttendanceUnits($record))
-                    ->formatStateUsing(fn (float $state): string => number_format($state, 1).' d')
+                TextColumn::make('schedule_type')
+                    ->label('Sched. Type')
                     ->badge()
-                    ->color(fn (float $state): string => $state >= 1.0 ? 'success' : ($state > 0 ? 'info' : 'gray'))
-                    ->alignCenter(),
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
-                TextColumn::make('absence_duration')
-                    ->label('ABSENCE')
-                    ->getStateUsing(fn (ModelsDtr $record): int => app(DtrAttendanceUnitService::class)->recordAbsenceMinutes($record))
-                    ->formatStateUsing(fn (int $state): string => $state > 0 ? number_format($state / 60, 1).' hrs' : '-')
-                    ->alignCenter(),
-
-                TextColumn::make('late')
-                    ->label('LATE')
-                    ->getStateUsing(function (ModelsDtr $record): int {
-                        $service = app(DtrDayPartService::class);
-
-                        return $service->effectiveLate($record, null, $service->isDailyRateEmployee($this->getEmployee()));
-                    })
-                    ->formatStateUsing(fn ($state): string => (int) $state > 0 ? ((int) $state).'m' : '-')
-                    ->badge(fn ($state): bool => (int) $state > 0)
-                    ->color(fn ($state): string => (int) $state > 0 ? 'danger' : 'gray')
-                    ->alignCenter(),
-
-                TextColumn::make('undertime')
-                    ->label('UNDERTIME')
-                    ->getStateUsing(function (ModelsDtr $record): int {
-                        $service = app(DtrDayPartService::class);
-
-                        return $service->effectiveUndertime($record, null, $service->isDailyRateEmployee($this->getEmployee()));
-                    })
-                    ->formatStateUsing(fn ($state): string => (int) $state > 0 ? ((int) $state).'m' : '-')
-                    ->badge(fn ($state): bool => (int) $state > 0)
-                    ->color(fn ($state): string => (int) $state > 0 ? 'warning' : 'gray')
-                    ->alignCenter(),
+                TextColumn::make('shift3_premium_eligible')
+                    ->label('10% ND')
+                    ->getStateUsing(fn (ModelsDtr $record): string => app(Shift3PremiumService::class)->qualifies($record) ? 'Yes' : '-')
+                    ->badge(fn (string $state): bool => $state === 'Yes')
+                    ->color('success')
+                    ->alignCenter()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('early_clock_in')
-                    ->label('EARLY OT')
+                    ->label('Early OT (Raw)')
                     ->formatStateUsing(fn ($state): string => (int) $state > 0 ? ((int) $state).'m' : '-')
-                    ->badge(fn ($state): bool => (int) $state > 0)
-                    ->color(fn ($state): string => (int) $state > 0 ? 'info' : 'gray')
-                    ->alignCenter(),
-
-                TextColumn::make('credited_early_clock_in')
-                    ->label('CRED. EARLY')
-                    ->formatStateUsing(fn ($state): string => (int) $state > 0 ? ((int) $state).'m' : '-')
-                    ->badge(fn ($state): bool => (int) $state > 0)
-                    ->color(fn ($state): string => (int) $state > 0 ? 'success' : 'gray')
-                    ->alignCenter(),
+                    ->alignCenter()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('overtime')
-                    ->label('OVERTIME')
+                    ->label('After OT (Raw)')
                     ->formatStateUsing(fn ($state): string => (int) $state > 0 ? ((int) $state).'m' : '-')
-                    ->badge(fn ($state): bool => (int) $state > 0)
-                    ->color(fn ($state): string => (int) $state > 0 ? 'warning' : 'gray')
-                    ->alignCenter(),
-
-                TextColumn::make('credited_overtime')
-                    ->label('TOTAL CRED. OT')
-                    ->formatStateUsing(fn ($state): string => (int) $state > 0 ? ((int) $state).'m ('.number_format((int) $state / 60, 1).'h)' : '-')
-                    ->badge(fn ($state): bool => (int) $state > 0)
-                    ->color(fn ($state): string => (int) $state > 0 ? 'success' : 'gray')
-                    ->alignCenter(),
-
-                TextColumn::make('work_hrs')
-                    ->label('WORK HOURS')
-                    ->formatStateUsing(fn ($state): string => (int) $state > 0 ? number_format((int) $state / 60, 1).' hrs' : '-')
-                    ->alignCenter(),
-
-                TextColumn::make('credited_work_hrs')
-                    ->label('CRED. WORK HOURS')
-                    ->formatStateUsing(fn ($state): string => (int) $state > 0 ? number_format((int) $state / 60, 1).' hrs' : '-')
-                    ->badge(fn ($state): bool => (int) $state > 0)
-                    ->color(fn ($state): string => (int) $state > 0 ? 'success' : 'gray')
-                    ->alignCenter(),
+                    ->alignCenter()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('holiday_type')
-                    ->label('HOL.')
+                    ->label('Holiday')
                     ->badge()
                     ->placeholder('-')
-                    ->color(fn (?string $state): string => match (true) {
-                        str_contains(strtolower((string) $state), 'regular') => 'danger',
-                        str_contains(strtolower((string) $state), 'special') => 'warning',
-                        default => 'gray',
-                    }),
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('holiday_rate')
-                    ->label('HOL. RATE')
+                    ->label('Hol. Rate')
                     ->placeholder('-')
-                    ->alignCenter(),
+                    ->alignCenter()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('holiday_excluded')
-                    ->label('HOL. EXCL.')
+                    ->label('Hol. Excl.')
                     ->badge()
                     ->formatStateUsing(fn (bool $state): string => $state ? 'Yes' : 'No')
                     ->color(fn (bool $state): string => $state ? 'danger' : 'gray')
-                    ->alignCenter(),
+                    ->alignCenter()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
-                TextColumn::make('overtime_status')
-                    ->label('OT Status')
-                    ->badge()
-                    ->color(fn (?string $state): string => match ($state) {
-                        'Pending' => 'warning',
-                        'Approved' => 'success',
-                        'Rejected' => 'danger',
-                        default => 'gray',
-                    }),
+                TextColumn::make('comment')
+                    ->label('Comment')
+                    ->limit(35)
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->headerActions([
                 ActionGroup::make([
@@ -420,11 +597,14 @@ class DtrManageTable extends BaseWidget
                     ->icon('heroicon-m-chevron-down')
                     ->button(),
             ])
+            ->recordActionsColumnLabel('Actions')
+            ->recordActionsAlignment('end')
             ->recordActions([
                 Action::make('approveOvertime')
                     ->label('Approve OT')
-                    ->icon('heroicon-m-check-circle')
+                    ->icon('heroicon-m-check')
                     ->color('success')
+                    ->extraAttributes(['class' => 'dtr-ot-pill-btn dtr-ot-approve'])
                     ->modalHeading('Approve overtime')
                     ->modalDescription(fn (ModelsDtr $record): string => sprintf(
                         'Calculated early overtime: %d minutes. Calculated after-schedule overtime: %d minutes. Enter the credited minutes for each eligible type.',
@@ -482,8 +662,9 @@ class DtrManageTable extends BaseWidget
 
                 Action::make('rejectOvertime')
                     ->label('Reject OT')
-                    ->icon('heroicon-m-x-circle')
+                    ->icon('heroicon-m-x-mark')
                     ->color('danger')
+                    ->extraAttributes(['class' => 'dtr-ot-pill-btn dtr-ot-reject'])
                     ->requiresConfirmation()
                     ->modalHeading('Reject overtime?')
                     ->modalDescription(fn (ModelsDtr $record): string => sprintf(
@@ -688,6 +869,13 @@ class DtrManageTable extends BaseWidget
             auth()->user()?->employee,
         );
 
+        app(AutomaticAbsenceService::class)->reconcileCounterpartHalfDayAbsences(
+            $this->getSelectedPayrollPeriodId(),
+            $this->getBranchId(),
+            $this->getEmployee()?->id,
+        );
+
+        $this->cachedContextRecords = null;
         $this->flushCachedTableRecords();
 
         Notification::make()
@@ -756,14 +944,21 @@ class DtrManageTable extends BaseWidget
         ])->save();
 
         if (! ($record instanceof EmployeeVisibleDtr)) {
+            app(AutomaticAbsenceService::class)->supersede($record);
             app(DtrSynchronizationService::class)->syncOfficialToVisible(
                 $record->refresh(),
                 'hr_manual_update',
                 auth()->user()?->employee,
                 $originalAnchor,
             );
+            app(AutomaticAbsenceService::class)->reconcileCounterpartHalfDayAbsences(
+                $this->getSelectedPayrollPeriodId(),
+                $this->getBranchId(),
+                $this->getEmployee()?->id,
+            );
         }
 
+        $this->cachedContextRecords = null;
         $this->flushCachedTableRecords();
 
         Notification::make()
@@ -877,12 +1072,21 @@ class DtrManageTable extends BaseWidget
             'is_locked' => 0,
         ]);
 
+        app(AutomaticAbsenceService::class)->supersede($record);
+
         app(DtrSynchronizationService::class)->syncOfficialToVisible(
             $record,
             'hr_manual_absence',
             auth()->user()?->employee,
         );
 
+        app(AutomaticAbsenceService::class)->reconcileCounterpartHalfDayAbsences(
+            $this->getSelectedPayrollPeriodId(),
+            $this->getBranchId(),
+            $this->getEmployee()?->id,
+        );
+
+        $this->cachedContextRecords = null;
         $this->flushCachedTableRecords();
 
         Notification::make()
@@ -1177,8 +1381,9 @@ class DtrManageTable extends BaseWidget
         return app(DtrRecordService::class)
             ->query($employee, (int) $branchId, (int) $payrollPeriodId)
             ->with(['payrollPeriod', 'holiday'])
-            ->latest('date_in')
-            ->latest('time_in');
+            ->orderByDesc('date_in')
+            ->orderByRaw('COALESCE(time_in, schedule_start) ASC')
+            ->orderBy('id');
     }
 
     protected function getPrintUrl(): string
@@ -1720,8 +1925,18 @@ class DtrManageTable extends BaseWidget
             }
 
             app(DtrSynchronizationService::class)->deleteCounterpart($record);
+            $deleted = (bool) $record->forceDelete();
 
-            return (bool) $record->forceDelete();
+            if ($deleted) {
+                app(AutomaticAbsenceService::class)->reconcileCounterpartHalfDayAbsences(
+                    $this->getSelectedPayrollPeriodId(),
+                    $this->getBranchId(),
+                    $this->getEmployee()?->id,
+                );
+                $this->cachedContextRecords = null;
+            }
+
+            return $deleted;
         } catch (\DomainException $exception) {
             Notification::make()
                 ->title('D.T.R was not deleted')
@@ -1899,6 +2114,7 @@ class DtrManageTable extends BaseWidget
     {
         return $this->getScopedDtrQuery()
             ->whereDate('date_in', Carbon::parse($date)->toDateString())
+            ->where(fn (Builder $query) => $query->whereNull('entry_source')->orWhere('entry_source', '!=', AutomaticAbsenceService::SOURCE))
             ->when($exceptRecordId, fn (Builder $query) => $query->whereKeyNot($exceptRecordId))
             ->get();
     }

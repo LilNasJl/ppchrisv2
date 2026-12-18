@@ -253,6 +253,96 @@ class DtrAttendanceUnitService
         return 1.0;
     }
 
+    /**
+     * Determine whether a completed split-punch segment has already been merged into a sibling
+     * representative row on the same duty date / shift window so UI tables do not double-display day counts.
+     *
+     * @param  Collection<int, Dtr>  $contextRecords
+     */
+    public function isMergedContinuationSegment(Dtr $record, Collection $contextRecords): bool
+    {
+        if (
+            (bool) $record->is_absent
+            || filled($record->leave_id)
+            || blank($record->date_in)
+            || blank($record->time_in)
+            || blank($record->date_out)
+            || blank($record->time_out)
+            || (int) ($record->work_hrs ?? 0) > 0
+            || (int) ($record->credited_work_hrs ?? 0) > 0
+            || $this->payableRecords(collect([$record]))->isEmpty()
+        ) {
+            return false;
+        }
+
+        $targetDutyDate = $this->dutyDate($record);
+        $recordPart = $this->dayPartForRecord($record);
+        $recordBroken = $this->brokenSegment($record);
+        $recordIsRegular = $this->isRegular($record);
+        $recordIsShift = $this->isShift($record);
+        $recordIsSaturday = $this->isSaturday($record);
+
+        return $this->payableRecords($contextRecords)
+            ->contains(function (Dtr $other) use (
+                $record,
+                $targetDutyDate,
+                $recordPart,
+                $recordBroken,
+                $recordIsRegular,
+                $recordIsShift,
+                $recordIsSaturday,
+            ): bool {
+                if ($other === $record || ($record->exists && $other->exists && (int) $other->getKey() === (int) $record->getKey())) {
+                    return false;
+                }
+
+                if ($this->dutyDate($other) !== $targetDutyDate) {
+                    return false;
+                }
+
+                $otherHasAggregatedHours = (int) ($other->work_hrs ?? 0) > 0
+                    || (int) ($other->credited_work_hrs ?? 0) > 0;
+                if (! $otherHasAggregatedHours) {
+                    return false;
+                }
+
+                if ($recordIsRegular && $this->isRegular($other)) {
+                    $otherPart = $this->dayPartForRecord($other);
+
+                    return $otherPart === DtrDayPartService::WHOLE_DAY || $otherPart === $recordPart;
+                }
+
+                if ($recordIsShift && $this->isShift($other)) {
+                    return $this->shiftKey($other) === $this->shiftKey($record);
+                }
+
+                if ($recordBroken !== null && $this->brokenSegment($other) !== null) {
+                    return $this->brokenSegment($other) === $recordBroken;
+                }
+
+                if ($recordIsSaturday && $this->isSaturday($other)) {
+                    return true;
+                }
+
+                return false;
+            });
+    }
+
+    public function rawPunchSpanMinutes(Dtr $record): int
+    {
+        if (blank($record->date_in) || blank($record->time_in) || blank($record->date_out) || blank($record->time_out)) {
+            return 0;
+        }
+
+        $start = Carbon::parse("{$record->date_in} {$record->time_in}");
+        $end = Carbon::parse("{$record->date_out} {$record->time_out}");
+        if ($end->lessThan($start)) {
+            $end->addDay();
+        }
+
+        return max(0, (int) $start->diffInMinutes($end));
+    }
+
     protected function evaluateShiftRecords(Collection $shiftRecords): float
     {
         $hasPunches = $shiftRecords->contains(

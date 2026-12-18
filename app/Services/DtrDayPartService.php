@@ -429,15 +429,10 @@ class DtrDayPartService
         $unworked = $this->unworkedHalfDayMinutes($record, self::MORNING);
         $schedStart = filled($record->schedule_start) ? substr(trim((string) $record->schedule_start), 0, 5) : null;
         $includesMorningWindow = $schedStart !== null && strcmp($schedStart, '12:00') < 0;
-        $punchLate = ($includesMorningWindow && $storedLate >= $unworked)
+
+        return ($includesMorningWindow && $storedLate >= $unworked)
             ? $storedLate - $unworked
             : $storedLate;
-
-        if ($forDailyPayroll || $this->isComplementaryPartCovered($record, self::MORNING, $dateRecords)) {
-            return $punchLate;
-        }
-
-        return $unworked + $punchLate;
     }
 
     /**
@@ -459,15 +454,10 @@ class DtrDayPartService
         $unworked = $this->unworkedHalfDayMinutes($record, self::AFTERNOON);
         $schedEnd = filled($record->schedule_end) ? substr(trim((string) $record->schedule_end), 0, 5) : null;
         $includesAfternoonWindow = $schedEnd !== null && strcmp($schedEnd, '13:00') > 0;
-        $punchUndertime = ($includesAfternoonWindow && $storedUndertime >= $unworked)
+
+        return ($includesAfternoonWindow && $storedUndertime >= $unworked)
             ? $storedUndertime - $unworked
             : $storedUndertime;
-
-        if ($forDailyPayroll || $this->isComplementaryPartCovered($record, self::AFTERNOON, $dateRecords)) {
-            return $punchUndertime;
-        }
-
-        return $unworked + $punchUndertime;
     }
 
     /**

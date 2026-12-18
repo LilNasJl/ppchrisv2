@@ -97,7 +97,7 @@ class LeaveAbsencePayrollReconciliationTest extends TestCase
             $this->assertSame(2, $model::count());
             $this->assertSame(0, $model::where('is_absent', true)->count());
             $this->assertSame($part, $model::where('leave_id', $leave->id)->sole()->day_part);
-            $this->assertSame(0, $model::onlyTrashed()->where('is_absent', true)->count());
+            $this->assertSame($leaveFirst ? 0 : 1, $model::onlyTrashed()->where('is_absent', true)->count());
         }
         $after = app(PayrollCalculator::class)->row($this->employee->fresh(), $this->period);
         $this->assertEquals(0, $after['absent']);
@@ -193,7 +193,8 @@ class LeaveAbsencePayrollReconciliationTest extends TestCase
         }
         $this->assertSame('Pending', $leave->fresh()->status);
         $this->assertEquals(10, $this->employee->fresh()->leave_credits);
-        $this->assertSame(1, Dtr::count());
+        $this->assertSame(1, Dtr::where('is_absent', false)->count());
+        $this->assertSame(1, Dtr::where('is_absent', true)->where('day_part', 'afternoon')->count());
     }
 
     public function test_locked_period_rejects_approval_and_preserves_the_snapshot(): void

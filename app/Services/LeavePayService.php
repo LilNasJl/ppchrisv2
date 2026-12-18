@@ -28,27 +28,45 @@ class LeavePayService
         $coverage = $approved->groupBy(fn (Dtr $row): string => Carbon::parse($row->date_in)->toDateString())
             ->map(fn (Collection $rows): int => $this->coverage($rows));
 
-        $actualDates = $records->filter(fn (Dtr $row): bool => filled($row->date_in)
+        $unitService = app(DtrAttendanceUnitService::class);
+        $workedCoverage = $records->filter(fn (Dtr $row): bool => filled($row->date_in)
             && ! $row->is_absent
             && ! $this->isLeave($row)
             && $row->entry_source !== AutomaticAbsenceService::SOURCE
-            && Str::lower(trim((string) $row->schedule_type)) !== 'holiday')
-            ->mapWithKeys(fn (Dtr $row): array => [Carbon::parse($row->date_in)->toDateString() => true]);
+            && ! in_array(Str::lower(trim((string) $row->schedule_type)), ['holiday', 'overtime'], true))
+            ->groupBy(fn (Dtr $row): string => Carbon::parse($row->date_in)->toDateString())
+            ->map(function (Collection $rows) use ($unitService): int {
+                $mask = 0;
+                foreach ($rows as $r) {
+                    $schedLower = Str::lower(trim((string) $r->schedule_type));
+                    if (Str::contains($schedLower, 'forgot') || (filled($r->time_in) && blank($r->time_out))) {
+                        $mask |= 3;
+                    } else {
+                        $mask |= $this->mask($unitService->dayPartForRecord($r));
+                    }
+                }
+
+                return $mask;
+            });
+
+        $seenAbsenceByDate = [];
 
         return $records->reject(fn (Dtr $row): bool => $this->isLeave($row) && ! $this->isApproved($row))
-            ->map(function (Dtr $row) use ($coverage, $actualDates): ?Dtr {
+            ->map(function (Dtr $row) use ($coverage, $workedCoverage, &$seenAbsenceByDate): ?Dtr {
                 if (! $row->is_absent || blank($row->date_in)) {
                     return $row;
                 }
-                if ($row->entry_source === AutomaticAbsenceService::SOURCE
-                    && $actualDates->has(Carbon::parse($row->date_in)->toDateString())) {
-                    return null; // historical generated rows cannot duplicate half-day deductions
-                }
+                $dateKey = Carbon::parse($row->date_in)->toDateString();
                 $mask = $this->mask($row->day_part);
-                $remaining = $mask & ~($coverage->get(Carbon::parse($row->date_in)->toDateString()) ?? 0);
+                $alreadyCountedAbsence = $seenAbsenceByDate[$dateKey] ?? 0;
+                $occupied = ($coverage->get($dateKey) ?? 0)
+                    | $alreadyCountedAbsence
+                    | ($row->entry_source === AutomaticAbsenceService::SOURCE ? ($workedCoverage->get($dateKey) ?? 0) : 0);
+                $remaining = $mask & ~$occupied;
                 if ($remaining === 0) {
                     return null;
                 }
+                $seenAbsenceByDate[$dateKey] = $alreadyCountedAbsence | $remaining;
                 if ($remaining === $mask) {
                     return $row;
                 }

@@ -499,8 +499,40 @@ class DtrDailyAggregationService
         $allEligibleOvertimeApproved = (! $earlyEligible || $earlyApproved)
             && (! $overtimeEligible || $overtimeApproved);
 
-        $completed->each(function (Dtr $record): void {
+        $regularBounds = $this->resolveRegularScheduleBounds($completed);
+
+        $completed->each(function (Dtr $record) use ($regularBounds): void {
+            $segmentAttributes = [];
+            if (
+                $regularBounds !== null
+                && $this->dayPartService->isRegularScheduleType($record->schedule_type)
+                && filled($record->date_in)
+                && ! Carbon::parse($record->date_in)->isWeekend()
+            ) {
+                $dateStr = Carbon::parse($record->date_in)->toDateString();
+                $fullStartStr = $this->secondsToTime($regularBounds[0]);
+                $fullEndStr = $this->secondsToTime($regularBounds[1]);
+                $segPart = $this->dayPartService->classifyRegularPunch(
+                    dateIn: $dateStr,
+                    timeIn: (string) $record->time_in,
+                    dateOut: Carbon::parse($record->date_out)->toDateString(),
+                    timeOut: (string) $record->time_out,
+                    scheduleStart: $fullStartStr,
+                    scheduleEnd: $fullEndStr,
+                    scheduleType: (string) $record->schedule_type,
+                );
+                if (in_array($segPart, [DtrDayPartService::MORNING, DtrDayPartService::AFTERNOON, DtrDayPartService::WHOLE_DAY], true)) {
+                    [$segStart, $segEnd] = $this->dayPartService->scheduleWindow($dateStr, $fullStartStr, $fullEndStr, $segPart);
+                    $segmentAttributes = [
+                        'day_part' => $segPart,
+                        'schedule_start' => $segStart,
+                        'schedule_end' => $segEnd,
+                    ];
+                }
+            }
+
             $record->forceFill([
+                ...$segmentAttributes,
                 'late' => 0,
                 'undertime' => 0,
                 'early_clock_in' => 0,
